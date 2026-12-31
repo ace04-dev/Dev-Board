@@ -100,11 +100,14 @@
 
       <div class="mode-tabs" id="mode-tabs">
         <button class="mode-tab active" data-mode="lecture">1. Lecture</button>
-        <button class="mode-tab" data-mode="quiz">2. Quiz</button>
-        <button class="mode-tab" data-mode="code">3. Code Challenge</button>
+        <button class="mode-tab" data-mode="assessment">2. Assessment</button>
       </div>
 
-      <div class="challenge-tabs" id="challenge-tabs"></div>
+      <div class="set-nav hidden" id="set-nav">
+        <button id="prev-set-btn" class="btn btn-ghost" title="Previous Set">←</button>
+        <span id="set-indicator" class="set-indicator">Set 1 / 2</span>
+        <button id="next-set-btn" class="btn btn-ghost" title="Next Set">→</button>
+      </div>
       <div class="challenge-body" id="challenge-body"></div>
     </aside>
   </main>
@@ -137,6 +140,28 @@
 
         <button type="submit" class="btn btn-primary btn-full">Enter the Destiny Board</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Assessment Results Modal (High z-index) -->
+  <div id="results-modal" class="modal-backdrop high-z hidden" role="dialog" aria-modal="true" aria-labelledby="results-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-badge" id="results-badge">Assessment Complete</div>
+      <h2 id="results-title">You scored 0 out of 0</h2>
+      <p id="results-xp-line" class="modal-desc"></p>
+      <div id="results-mistakes" class="mistakes-list"></div>
+      <button id="close-results-btn" class="btn btn-primary btn-full">Continue</button>
+    </div>
+  </div>
+
+  <!-- Node Unlock Celebration Modal (Highest z-index) -->
+  <div id="unlock-modal" class="modal-backdrop highest-z hidden" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
+    <div class="modal-card">
+      <div class="modal-badge">New Branches Unlocked</div>
+      <h2 id="unlock-title">Level Up!</h2>
+      <p id="unlock-desc" class="modal-desc"></p>
+      <ul id="unlock-list" class="unlock-list"></ul>
+      <button id="close-unlock-btn" class="btn btn-blossom btn-full">Awesome, Let's Go!</button>
     </div>
   </div>
 

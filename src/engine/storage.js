@@ -55,20 +55,28 @@ export function openPrintableProblemBook(nodes) {
   const win = window.open('', '_blank');
   if (!win) return false;
 
-  const nodesWithProblems = nodes.filter((n) => n.problems.length > 0);
-  const sectionsHtml = nodesWithProblems
+  const nodesWithContent = nodes.filter((n) => n.assessment);
+  const sectionsHtml = nodesWithContent
     .map(
       (node) => `
       <section class="node-section">
         <h2>${node.title}</h2>
         <p class="node-desc">${node.description}</p>
-        ${node.problems
+        ${node.assessment.mcq
           .map(
-            (p, idx) => `
+            (q, idx) => `
           <div class="problem-card">
-            <h3>${idx + 1}. ${p.title} <span>[Tier ${p.tier}]</span></h3>
-            <p>${p.description}</p>
-            <pre>${p.examples.join('\n')}</pre>
+            <h3>MCQ ${idx + 1}: ${q.question}</h3>
+            <pre>${q.options.map((o, i) => `${i + 1}. ${o}`).join('\n')}</pre>
+          </div>
+        `
+          )
+          .join('')}
+        ${node.assessment.identification
+          .map(
+            (q, idx) => `
+          <div class="problem-card">
+            <h3>Identification ${idx + 1}: ${q.question}</h3>
           </div>
         `
           )

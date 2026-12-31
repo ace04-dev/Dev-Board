@@ -1,7 +1,6 @@
 import { BOARD_NODES } from './data/board.js';
 import {
   applyLearningPoint,
-  calculateProblemXp,
   calculateTotalMastery,
   canUseLearningPoint,
   getLevelInfo,
@@ -17,25 +16,21 @@ import {
 } from './engine/storage.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const WORKER_TIMEOUT_MS = 2000;
 const DRAG_THRESHOLD_PX = 6;
 
 const nodeMap = new Map(BOARD_NODES.map((n) => [n.id, n]));
-const totalTaskCount = BOARD_NODES.reduce(
-  (sum, n) => sum + n.problems.length + n.quizzes.length,
-  0
-);
+const totalAssessments = BOARD_NODES.filter((n) => Boolean(n.assessment)).length;
 
 let state = loadState();
 let selectedNodeId = state.profile.startingNodeId || 'web_dev';
-let drawerMode = 'lecture'; // 'lecture' | 'quiz' | 'code'
-let selectedQuizId = null;
-let selectedProblemId = null;
-let selectedQuizOption = null;
-let lastQuizFeedback = null; // { quizId, ok, message }
-let refresherOpen = false;
-let lastResults = null;
-const draftCodeByProblem = new Map();
+let drawerMode = 'lecture'; // 'lecture' | 'assessment'
+let currentSetIndex = 0; // 0 = MCQ, 1 = Identification, 2 = Web Code Challenge
+
+// Per-node assessment drafts (in-memory)
+const mcqDrafts = new Map(); // nodeId -> { [qId]: selectedIndex }
+const identDrafts = new Map(); // nodeId -> { [qId]: string }
+const webFileDrafts = new Map(); // nodeId -> { 'index.html': ..., 'style.css': ..., 'script.js': ... }
+let activeWebFile = 'index.html';
 
 // Smooth pan & zoom camera state
 let cam = { x: 0, y: 0, scale: 1 };
@@ -68,13 +63,27 @@ const drawerEl = document.getElementById('runner-drawer');
 const drawerNodeTitleEl = document.getElementById('drawer-node-title');
 const drawerNodeSubEl = document.getElementById('drawer-node-sub');
 const modeTabsEl = document.getElementById('mode-tabs');
-const challengeTabsEl = document.getElementById('challenge-tabs');
+const setNavEl = document.getElementById('set-nav');
+const prevSetBtn = document.getElementById('prev-set-btn');
+const nextSetBtn = document.getElementById('next-set-btn');
+const setIndicatorEl = document.getElementById('set-indicator');
 const challengeBodyEl = document.getElementById('challenge-body');
 
 const onboardingModal = document.getElementById('onboarding-modal');
 const onboardingForm = document.getElementById('onboarding-form');
 const ignInput = document.getElementById('ign-input');
 const startPathSelect = document.getElementById('start-path-select');
+
+const resultsModal = document.getElementById('results-modal');
+const resultsTitleEl = document.getElementById('results-title');
+const resultsXpLineEl = document.getElementById('results-xp-line');
+const resultsMistakesEl = document.getElementById('results-mistakes');
+
+const unlockModal = document.getElementById('unlock-modal');
+const unlockTitleEl = document.getElementById('unlock-title');
+const unlockDescEl = document.getElementById('unlock-desc');
+const unlockListEl = document.getElementById('unlock-list');
+
 const toastEl = document.getElementById('toast');
 
 let toastTimer = null;
@@ -126,7 +135,6 @@ function renderBackgroundDecor() {
     ringsEl.appendChild(c);
   }
 
-  // Techy radial ticks around the outer ring
   for (let deg = 0; deg < 360; deg += 15) {
     const rad = (deg * Math.PI) / 180;
     const r1 = deg % 45 === 0 ? 848 : 854;
@@ -140,7 +148,6 @@ function renderBackgroundDecor() {
     ringsEl.appendChild(tick);
   }
 
-  // Subtle cherry blossom petals in the background
   petalsEl.innerHTML = '';
   const petalCoords = [
     [-820, -580, 18], [-420, -760, 12], [540, -710, 15], [910, -310, 10],
@@ -164,10 +171,29 @@ function renderTopStats() {
   headerIgnEl.textContent = `· ${ign}`;
   totalMasteryEl.textContent = String(calculateTotalMastery(BOARD_NODES, state));
   lpCountEl.textContent = String(state.learningPoints);
-  solvedCountEl.textContent = `${Object.keys(state.solvedProblems).length} / ${totalTaskCount}`;
+  solvedCountEl.textContent = `${Object.keys(state.solvedProblems).length} / ${totalAssessments}`;
 }
 
-function awardNodeXp(node, taskId, xpGain, label) {
+function getUnlockedSet(targetState) {
+  return new Set(
+    BOARD_NODES.filter((n) => isNodeUnlocked(n, targetState, nodeMap)).map((n) => n.id)
+  );
+}
+
+function showUnlockCelebration(sourceNode, newlyUnlockedNodes) {
+  if (newlyUnlockedNodes.length === 0) return;
+  const newLvl = getLevelInfo(state.nodeXp[sourceNode.id] ?? 0).level;
+  unlockTitleEl.textContent = `${sourceNode.shortLabel} Reached Level ${newLvl}!`;
+  unlockDescEl.textContent =
+    'You have mastered the prerequisites and can now proceed to these newly unlocked branches:';
+  unlockListEl.innerHTML = newlyUnlockedNodes
+    .map((n) => `<li>${n.title} (${n.shortLabel})</li>`)
+    .join('');
+  unlockModal.classList.remove('hidden');
+}
+
+function awardAssessmentXp(node, xpGain) {
+  const beforeUnlocked = getUnlockedSet(state);
   const nextNodeXp = {
     ...state.nodeXp,
     [node.id]: (state.nodeXp[node.id] ?? 0) + xpGain,
@@ -182,35 +208,26 @@ function awardNodeXp(node, taskId, xpGain, label) {
   state = {
     ...state,
     nodeXp: nextNodeXp,
-    solvedProblems: { ...state.solvedProblems, [taskId]: true },
+    solvedProblems: { ...state.solvedProblems, [node.id]: true },
     learningPoints: state.learningPoints + earnedDailyLp,
     lastLpDate: earnedDailyLp ? today : state.lastLpDate,
   };
   saveState(state);
+
+  const afterUnlocked = getUnlockedSet(state);
+  const newlyUnlocked = BOARD_NODES.filter(
+    (n) => afterUnlocked.has(n.id) && !beforeUnlocked.has(n.id)
+  );
+
   renderAll();
-  showToast(`${label} +${xpGain} XP${node.parentMastery ? ' (Fed Parent Mastery!)' : ''}`);
+  showUnlockCelebration(node, newlyUnlocked);
 }
 
 function openNode(node) {
   selectedNodeId = node.id;
-  selectedQuizId = node.quizzes[0]?.id ?? null;
-  selectedProblemId = node.problems[0]?.id ?? null;
-  selectedQuizOption = null;
-  lastQuizFeedback = null;
-  refresherOpen = false;
-  lastResults = null;
-
-  // Lecture-first flow!
-  if (node.lecture) {
-    drawerMode = 'lecture';
-  } else if (node.quizzes.length > 0) {
-    drawerMode = 'quiz';
-  } else if (node.problems.length > 0) {
-    drawerMode = 'code';
-  } else {
-    drawerMode = 'lecture';
-  }
-
+  drawerMode = 'lecture';
+  currentSetIndex = 0;
+  activeWebFile = 'index.html';
   drawerEl.classList.remove('closed');
   renderAll();
 }
@@ -275,7 +292,7 @@ function renderBoard() {
 
     g.append(circle, title, sub);
     g.addEventListener('click', () => {
-      if (hasDragged) return; // Never open a node if the user was dragging the canvas!
+      if (hasDragged) return;
       if (!unlocked) {
         const parent = nodeMap.get(node.requires);
         showToast(`Reach Level ${node.unlockLevel} in ${parent?.title} to unlock.`);
@@ -303,32 +320,10 @@ function renderSummaryBar() {
 
   const info = getLevelInfo(state.nodeXp[node.id] ?? 0);
   summaryTitleEl.textContent = `${node.title} — Level ${info.level}`;
-  summaryMetaEl.textContent = `${info.intoLevel} / ${info.span} XP (${info.progressPct}%) · ${node.quizzes.length} quiz · ${node.problems.length} code`;
+  summaryMetaEl.textContent = `${info.intoLevel} / ${info.span} XP (${info.progressPct}%)`;
   summaryXpFillEl.style.width = `${info.progressPct}%`;
   lpBoostBtn.disabled = !canUseLearningPoint(node.id, state);
   toggleDrawerBtn.disabled = false;
-}
-
-function runInWorker(code, fnName, tests) {
-  return new Promise((resolve) => {
-    const worker = new Worker('src/engine/runner.worker.js');
-    const timer = setTimeout(() => {
-      worker.terminate();
-      resolve({ ok: false, error: `Timed out after ${WORKER_TIMEOUT_MS}ms.`, results: [] });
-    }, WORKER_TIMEOUT_MS);
-
-    worker.onmessage = (e) => {
-      clearTimeout(timer);
-      worker.terminate();
-      resolve(e.data);
-    };
-    worker.onerror = (err) => {
-      clearTimeout(timer);
-      worker.terminate();
-      resolve({ ok: false, error: err.message || 'Execution error.', results: [] });
-    };
-    worker.postMessage({ code, fnName, tests });
-  });
 }
 
 function renderDrawer() {
@@ -340,225 +335,348 @@ function renderDrawer() {
     ? `Feeds XP to itself + ${nodeMap.get(node.parentMastery)?.shortLabel}`
     : node.description;
 
-  // Update mode tabs
   for (const btn of modeTabsEl.querySelectorAll('.mode-tab')) {
     const m = btn.dataset.mode;
     btn.classList.toggle('active', m === drawerMode);
-    if (m === 'quiz') btn.disabled = node.quizzes.length === 0;
-    if (m === 'code') btn.disabled = node.problems.length === 0;
+    if (m === 'assessment') btn.disabled = !node.assessment;
   }
 
-  // Sub-tabs (only for quiz or code)
   if (drawerMode === 'lecture') {
-    challengeTabsEl.classList.add('hidden');
+    setNavEl.classList.add('hidden');
     renderLectureView(node);
     return;
   }
 
-  if (drawerMode === 'quiz') {
-    challengeTabsEl.classList.remove('hidden');
-    renderQuizView(node);
-    return;
-  }
-
-  challengeTabsEl.classList.remove('hidden');
-  renderCodeView(node);
+  setNavEl.classList.remove('hidden');
+  renderAssessmentView(node);
 }
 
 function renderLectureView(node) {
-  const hasQuiz = node.quizzes.length > 0;
-  const hasCode = node.problems.length > 0;
-  const nextLabel = hasQuiz ? 'Proceed to Quiz →' : hasCode ? 'Proceed to Code Challenge →' : null;
-
+  const hasAssessment = Boolean(node.assessment);
   const defaultLecture = `
     <h3>${node.title}</h3>
     <p>${node.description}</p>
-    <div class="lecture-callout">Full interactive lecture content for <strong>${node.title}</strong> is ready to be expanded as you explore this branch.</div>
+    <div class="lecture-callout">Lecture content for <strong>${node.title}</strong> is ready to be expanded in the next milestone.</div>
   `;
 
   challengeBodyEl.innerHTML = `
-    <div class="lecture-card">
-      ${node.lecture ?? defaultLecture}
-    </div>
-    ${nextLabel ? `<button id="proceed-btn" class="btn btn-primary">${nextLabel}</button>` : ''}
+    <div class="lecture-card">${node.lecture ?? defaultLecture}</div>
+    ${hasAssessment ? `<button id="proceed-assessment-btn" class="btn btn-primary">Proceed to Assessment →</button>` : ''}
   `;
 
-  document.getElementById('proceed-btn')?.addEventListener('click', () => {
-    drawerMode = hasQuiz ? 'quiz' : 'code';
+  document.getElementById('proceed-assessment-btn')?.addEventListener('click', () => {
+    drawerMode = 'assessment';
+    currentSetIndex = 0;
     renderDrawer();
   });
 }
 
-function renderQuizView(node) {
-  challengeTabsEl.innerHTML = '';
-  for (const q of node.quizzes) {
-    const btn = document.createElement('button');
-    const solved = Boolean(state.solvedProblems[q.id]);
-    btn.className = `tab-btn ${q.id === selectedQuizId ? 'active' : ''} ${solved ? 'solved' : ''}`;
-    btn.textContent = q.title;
-    btn.addEventListener('click', () => {
-      selectedQuizId = q.id;
-      selectedQuizOption = null;
-      lastQuizFeedback = null;
-      renderQuizView(node);
-    });
-    challengeTabsEl.appendChild(btn);
+function getTotalSets(node) {
+  if (!node.assessment) return 0;
+  return node.assessment.webChallenge ? 3 : 2;
+}
+
+function buildLiveHtml(files) {
+  return `<!DOCTYPE html>
+<html>
+<head><style>${files['style.css'] ?? ''}</style></head>
+<body>
+${files['index.html'] ?? ''}
+<script>${files['script.js'] ?? ''}<\/script>
+</body>
+</html>`;
+}
+
+function gradeWebChallenge(files) {
+  return new Promise((resolve) => {
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.left = '-9999px';
+    iframe.style.width = '400px';
+    iframe.style.height = '300px';
+    document.body.appendChild(iframe);
+
+    iframe.onload = () => {
+      try {
+        const doc = iframe.contentDocument;
+        const win = iframe.contentWindow;
+        const btn = doc.getElementById('goBtn');
+        const statusEl = doc.getElementById('status');
+        if (!btn || !statusEl) {
+          iframe.remove();
+          resolve({ ok: false, reason: 'Missing #goBtn or #status element in index.html.' });
+          return;
+        }
+        const bg = win.getComputedStyle(btn).backgroundColor;
+        const hasStyledBg = Boolean(bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(239, 239, 239)');
+        btn.click();
+        const textOk = statusEl.textContent.trim() === 'Active!';
+        iframe.remove();
+        if (!hasStyledBg) {
+          resolve({ ok: false, reason: 'Set a custom background-color on #goBtn in style.css.' });
+          return;
+        }
+        if (!textOk) {
+          resolve({ ok: false, reason: 'Clicking #goBtn must update #status textContent to "Active!".' });
+          return;
+        }
+        resolve({ ok: true, reason: '' });
+      } catch (err) {
+        iframe.remove();
+        resolve({ ok: false, reason: String(err) });
+      }
+    };
+
+    iframe.srcdoc = buildLiveHtml(files);
+  });
+}
+
+async function submitFullAssessment(node) {
+  const a = node.assessment;
+  const mcqMap = mcqDrafts.get(node.id) ?? {};
+  const identMap = identDrafts.get(node.id) ?? {};
+
+  let score = 0;
+  let total = a.mcq.length + a.identification.length + (a.webChallenge ? 1 : 0);
+  const mistakes = [];
+
+  a.mcq.forEach((q, idx) => {
+    const picked = mcqMap[q.id];
+    if (picked === q.correctIndex) {
+      score += 1;
+    } else {
+      mistakes.push({
+        label: `Set 1 · Q${idx + 1}`,
+        question: q.question,
+        yours: picked !== undefined ? q.options[picked] : '(No answer)',
+        correct: q.options[q.correctIndex],
+        explanation: q.explanation,
+      });
+    }
+  });
+
+  a.identification.forEach((q, idx) => {
+    const raw = (identMap[q.id] ?? '').trim();
+    const norm = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (norm && q.acceptedAnswers.includes(norm)) {
+      score += 1;
+    } else {
+      mistakes.push({
+        label: `Set 2 · Q${idx + 1}`,
+        question: q.question,
+        yours: raw || '(Blank)',
+        correct: q.acceptedAnswers[0],
+        explanation: q.explanation,
+      });
+    }
+  });
+
+  if (a.webChallenge) {
+    const files = webFileDrafts.get(node.id) ?? { ...a.webChallenge.files };
+    const webRes = await gradeWebChallenge(files);
+    if (webRes.ok) {
+      score += 1;
+    } else {
+      mistakes.push({
+        label: 'Set 3 · Coding Challenge',
+        question: a.webChallenge.title,
+        yours: 'Submitted 3-file project',
+        correct: a.webChallenge.expectedOutput,
+        explanation: webRes.reason,
+      });
+    }
   }
 
-  const quizIndex = Math.max(0, node.quizzes.findIndex((q) => q.id === selectedQuizId));
-  const quiz = node.quizzes[quizIndex] ?? node.quizzes[0];
-  if (!quiz) return;
+  const ratio = total > 0 ? score / total : 0;
+  const isFirst = !state.solvedProblems[node.id];
+  const baseXp = a.xpReward ?? 100;
+  const earnedXp = ratio >= 0.6 ? Math.round((isFirst ? baseXp : baseXp * 0.2) * ratio) : 0;
 
-  const isSolved = Boolean(state.solvedProblems[quiz.id]);
-  const xpReward = calculateProblemXp({ tier: quiz.tier, isFirstClear: !isSolved });
-  const feedbackForThis = lastQuizFeedback?.quizId === quiz.id ? lastQuizFeedback : null;
-  const nextQuiz = node.quizzes[quizIndex + 1] ?? null;
+  resultsTitleEl.textContent = `You scored ${score} out of ${total}`;
+  resultsXpLineEl.textContent =
+    earnedXp > 0
+      ? `Great job! You earned +${earnedXp} XP toward ${node.title}.`
+      : 'Score at least 60% to earn XP. Review your mistakes below and re-read the Lecture!';
 
-  challengeBodyEl.innerHTML = `
-    <div class="problem-header">
-      <h3>${quiz.title}</h3>
-      <span class="badge">Quiz ${quizIndex + 1}/${node.quizzes.length} · +${xpReward} XP</span>
-    </div>
-    <p class="problem-desc">${quiz.question}</p>
-    <div class="quiz-options">
-      ${quiz.options
+  if (mistakes.length === 0) {
+    resultsMistakesEl.innerHTML = `<div class="test-case pass">Zero mistakes! Clean sweep across all sets.</div>`;
+  } else {
+    resultsMistakesEl.innerHTML = mistakes
+      .map(
+        (m) => `
+      <div class="mistake-item">
+        <strong>${m.label}</strong> — ${m.question}
+        <div class="mistake-ans">Your answer: <code>${m.yours}</code> → Correct: <code>${m.correct}</code></div>
+        <div class="mistake-exp">${m.explanation}</div>
+      </div>
+    `
+      )
+      .join('');
+  }
+
+  resultsModal.classList.remove('hidden');
+
+  if (earnedXp > 0) {
+    awardAssessmentXp(node, earnedXp);
+  }
+}
+
+function renderAssessmentView(node) {
+  const a = node.assessment;
+  if (!a) return;
+
+  const totalSets = getTotalSets(node);
+  setIndicatorEl.textContent = `Set ${currentSetIndex + 1} / ${totalSets}`;
+  prevSetBtn.disabled = currentSetIndex === 0;
+  nextSetBtn.disabled = currentSetIndex >= totalSets - 1;
+
+  if (currentSetIndex === 0) {
+    const mcqMap = mcqDrafts.get(node.id) ?? {};
+    challengeBodyEl.innerHTML = `
+      <div class="set-header">
+        <h3>Set 1: Multiple Choice</h3>
+        <span class="badge">${a.mcq.length} Questions</span>
+      </div>
+      <div class="set-direction">Select one answer per question. Your score will be checked after you finish all sets.</div>
+      ${a.mcq
         .map(
-          (opt, idx) =>
-            `<button class="quiz-option ${selectedQuizOption === idx ? 'selected' : ''}" data-idx="${idx}">${opt}</button>`
+          (q, idx) => `
+        <div class="question-block">
+          <div class="question-prompt">${idx + 1}. ${q.question}</div>
+          <div class="quiz-options">
+            ${q.options
+              .map(
+                (opt, optIdx) =>
+                  `<button class="quiz-option ${mcqMap[q.id] === optIdx ? 'selected' : ''}" data-qid="${q.id}" data-idx="${optIdx}">${opt}</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      `
         )
         .join('')}
-    </div>
-    <div class="editor-actions">
-      <button id="submit-quiz-btn" class="btn btn-primary" ${selectedQuizOption === null ? 'disabled' : ''}>Submit Answer</button>
-      ${feedbackForThis?.ok && nextQuiz ? `<button id="next-quiz-btn" class="btn btn-blossom">Next Question →</button>` : ''}
-    </div>
-    <div id="quiz-feedback">
-      ${
-        feedbackForThis
-          ? `<div class="test-case ${feedbackForThis.ok ? 'pass' : 'fail'}">${feedbackForThis.message}</div>`
-          : ''
-      }
-    </div>
-  `;
+      <button id="go-next-set-btn" class="btn btn-primary">Next: Set 2 (Identification) →</button>
+    `;
 
-  for (const optBtn of challengeBodyEl.querySelectorAll('.quiz-option')) {
-    optBtn.addEventListener('click', () => {
-      selectedQuizOption = Number(optBtn.dataset.idx);
-      lastQuizFeedback = null;
-      renderQuizView(node);
-    });
-  }
-
-  document.getElementById('submit-quiz-btn').addEventListener('click', () => {
-    if (selectedQuizOption === quiz.correctIndex) {
-      lastQuizFeedback = {
-        quizId: quiz.id,
-        ok: true,
-        message: `Correct! ${quiz.explanation}`,
-      };
-      awardNodeXp(node, quiz.id, xpReward, 'Quiz passed!');
-    } else {
-      lastQuizFeedback = {
-        quizId: quiz.id,
-        ok: false,
-        message: 'Not quite — check the 1. Lecture tab and try again!',
-      };
-      renderQuizView(node);
-    }
-  });
-
-  document.getElementById('next-quiz-btn')?.addEventListener('click', () => {
-    if (!nextQuiz) return;
-    selectedQuizId = nextQuiz.id;
-    selectedQuizOption = null;
-    lastQuizFeedback = null;
-    renderQuizView(node);
-  });
-}
-
-function renderCodeView(node) {
-  challengeTabsEl.innerHTML = '';
-  for (const prob of node.problems) {
-    const btn = document.createElement('button');
-    const solved = Boolean(state.solvedProblems[prob.id]);
-    btn.className = `tab-btn ${prob.id === selectedProblemId ? 'active' : ''} ${solved ? 'solved' : ''}`;
-    btn.textContent = prob.title;
-    btn.addEventListener('click', () => {
-      selectedProblemId = prob.id;
-      refresherOpen = false;
-      lastResults = null;
-      renderCodeView(node);
-    });
-    challengeTabsEl.appendChild(btn);
-  }
-
-  const problem = node.problems.find((p) => p.id === selectedProblemId) ?? node.problems[0];
-  if (!problem) return;
-
-  const isSolved = Boolean(state.solvedProblems[problem.id]);
-  const xpReward = calculateProblemXp({ tier: problem.tier, isFirstClear: !isSolved });
-  const editorValue = draftCodeByProblem.get(problem.id) ?? problem.starterCode;
-
-  challengeBodyEl.innerHTML = `
-    <div class="problem-header">
-      <h3>${problem.title}</h3>
-      <span class="badge">Tier ${problem.tier} · +${xpReward} XP</span>
-    </div>
-    <p class="problem-desc">${problem.description}</p>
-    <div class="problem-examples">${problem.examples.join('<br/>')}</div>
-    <button id="refresher-btn" class="btn btn-ghost">${refresherOpen ? 'Hide Syntax Refresher' : 'Syntax Refresher (Free)'}</button>
-    ${refresherOpen && problem.refresher ? `<div class="refresher-box"><strong>Refresher:</strong> ${problem.refresher}</div>` : ''}
-    <textarea id="code-editor" class="code-editor" spellcheck="false">${editorValue}</textarea>
-    <div class="editor-actions">
-      <span class="muted-small">Runs safely in browser</span>
-      <button id="run-btn" class="btn btn-primary">Run &amp; Submit</button>
-    </div>
-    <div id="test-results" class="test-results"></div>
-  `;
-
-  document.getElementById('code-editor').addEventListener('input', (e) => {
-    draftCodeByProblem.set(problem.id, e.target.value);
-  });
-
-  document.getElementById('refresher-btn').addEventListener('click', () => {
-    refresherOpen = !refresherOpen;
-    renderCodeView(node);
-  });
-
-  document.getElementById('run-btn').addEventListener('click', async () => {
-    const editor = document.getElementById('code-editor');
-    const runBtn = document.getElementById('run-btn');
-    runBtn.disabled = true;
-    runBtn.textContent = 'Running...';
-
-    const outcome = await runInWorker(editor.value, problem.fnName, problem.tests);
-    lastResults = outcome;
-    renderTestResults(outcome);
-
-    if (outcome.ok) {
-      awardNodeXp(node, problem.id, xpReward, 'Passed!');
+    for (const btn of challengeBodyEl.querySelectorAll('.quiz-option')) {
+      btn.addEventListener('click', () => {
+        const cur = mcqDrafts.get(node.id) ?? {};
+        cur[btn.dataset.qid] = Number(btn.dataset.idx);
+        mcqDrafts.set(node.id, cur);
+        renderAssessmentView(node);
+      });
     }
 
-    runBtn.disabled = false;
-    runBtn.textContent = 'Run & Submit';
-  });
-
-  if (lastResults) renderTestResults(lastResults);
-}
-
-function renderTestResults(outcome) {
-  const container = document.getElementById('test-results');
-  if (!container) return;
-  if (outcome.error) {
-    container.innerHTML = `<div class="test-case fail">Error: ${outcome.error}</div>`;
+    document.getElementById('go-next-set-btn').addEventListener('click', () => {
+      currentSetIndex = 1;
+      renderAssessmentView(node);
+    });
     return;
   }
-  container.innerHTML = outcome.results
-    .map(
-      (r, idx) =>
-        `<div class="test-case ${r.passed ? 'pass' : 'fail'}">${r.passed ? 'PASS' : 'FAIL'} #${idx + 1} (${r.elapsedMs}ms) — expected: ${JSON.stringify(r.expected)} | got: ${JSON.stringify(r.actual)}</div>`
-    )
-    .join('');
+
+  if (currentSetIndex === 1) {
+    const identMap = identDrafts.get(node.id) ?? {};
+    const hasSet3 = Boolean(a.webChallenge);
+    challengeBodyEl.innerHTML = `
+      <div class="set-header">
+        <h3>Set 2: Identification</h3>
+        <span class="badge">${a.identification.length} Questions</span>
+      </div>
+      <div class="set-direction"><strong>Direction:</strong> ${a.identificationDirection}</div>
+      ${a.identification
+        .map(
+          (q, idx) => `
+        <div class="question-block">
+          <div class="question-prompt">${idx + 1}. ${q.question}</div>
+          <input class="ident-input" type="text" data-qid="${q.id}" placeholder="Type one word..." value="${identMap[q.id] ?? ''}" />
+        </div>
+      `
+        )
+        .join('')}
+      ${
+        hasSet3
+          ? `<button id="go-set3-btn" class="btn btn-primary">Next: Set 3 (Code Challenge) →</button>`
+          : `<button id="confirm-all-btn" class="btn btn-primary">Confirm &amp; Submit All</button>`
+      }
+    `;
+
+    for (const inp of challengeBodyEl.querySelectorAll('.ident-input')) {
+      inp.addEventListener('input', (e) => {
+        const cur = identDrafts.get(node.id) ?? {};
+        cur[inp.dataset.qid] = e.target.value;
+        identDrafts.set(node.id, cur);
+      });
+    }
+
+    document.getElementById('go-set3-btn')?.addEventListener('click', () => {
+      currentSetIndex = 2;
+      renderAssessmentView(node);
+    });
+
+    document.getElementById('confirm-all-btn')?.addEventListener('click', () => {
+      submitFullAssessment(node);
+    });
+    return;
+  }
+
+  // Set 3: CodeChum-style 3-File Web Challenge
+  const wc = a.webChallenge;
+  if (!webFileDrafts.has(node.id)) {
+    webFileDrafts.set(node.id, { ...wc.files });
+  }
+  const files = webFileDrafts.get(node.id);
+  const fileNames = Object.keys(files);
+
+  challengeBodyEl.innerHTML = `
+    <div class="set-header">
+      <h3>Set 3: ${wc.title}</h3>
+      <span class="badge">Coding</span>
+    </div>
+    <div class="lang-lock-bar">
+      <span>Locked Language: <strong>${wc.lockedLanguage}</strong></span>
+      <span>Read-only stack</span>
+    </div>
+    <p class="problem-desc">${wc.prompt}</p>
+    <div class="problem-examples"><strong>Expected Output:</strong> ${wc.expectedOutput}</div>
+    <div>
+      <div class="file-tabs">
+        ${fileNames
+          .map(
+            (fn) =>
+              `<button class="file-tab ${fn === activeWebFile ? 'active' : ''}" data-file="${fn}">${fn}</button>`
+          )
+          .join('')}
+      </div>
+      <textarea id="web-code-editor" class="code-editor" spellcheck="false">${files[activeWebFile]}</textarea>
+    </div>
+    <div class="editor-actions">
+      <button id="preview-btn" class="btn btn-ghost">Run Live Preview</button>
+      <button id="confirm-all-btn" class="btn btn-primary">Confirm &amp; Submit All</button>
+    </div>
+    <iframe id="preview-frame" class="preview-frame" title="Live Web Preview"></iframe>
+  `;
+
+  for (const tab of challengeBodyEl.querySelectorAll('.file-tab')) {
+    tab.addEventListener('click', () => {
+      activeWebFile = tab.dataset.file;
+      renderAssessmentView(node);
+    });
+  }
+
+  document.getElementById('web-code-editor').addEventListener('input', (e) => {
+    files[activeWebFile] = e.target.value;
+    webFileDrafts.set(node.id, files);
+  });
+
+  const previewFrame = document.getElementById('preview-frame');
+  previewFrame.srcdoc = buildLiveHtml(files);
+  document.getElementById('preview-btn').addEventListener('click', () => {
+    previewFrame.srcdoc = buildLiveHtml(files);
+  });
+
+  document.getElementById('confirm-all-btn').addEventListener('click', () => {
+    submitFullAssessment(node);
+  });
 }
 
 function renderAll() {
@@ -570,7 +688,7 @@ function renderAll() {
   }
 }
 
-// Smooth Pan & Zoom Events (works anywhere, even starting on a node!)
+// Smooth Pan & Zoom Events
 viewportEl.addEventListener('pointerdown', (e) => {
   pointerDown = true;
   hasDragged = false;
@@ -623,7 +741,7 @@ document.getElementById('zoom-out-btn').addEventListener('click', () => {
 });
 document.getElementById('center-btn').addEventListener('click', centerWholeBoard);
 
-// Mode & Drawer Controls
+// Mode & Set Navigation
 for (const btn of modeTabsEl.querySelectorAll('.mode-tab')) {
   btn.addEventListener('click', () => {
     if (btn.disabled) return;
@@ -631,6 +749,20 @@ for (const btn of modeTabsEl.querySelectorAll('.mode-tab')) {
     renderDrawer();
   });
 }
+
+prevSetBtn.addEventListener('click', () => {
+  if (currentSetIndex > 0) {
+    currentSetIndex -= 1;
+    renderDrawer();
+  }
+});
+nextSetBtn.addEventListener('click', () => {
+  const node = nodeMap.get(selectedNodeId);
+  if (node && currentSetIndex < getTotalSets(node) - 1) {
+    currentSetIndex += 1;
+    renderDrawer();
+  }
+});
 
 toggleDrawerBtn.addEventListener('click', () => {
   if (drawerEl.classList.contains('closed')) {
@@ -642,13 +774,23 @@ toggleDrawerBtn.addEventListener('click', () => {
 });
 document.getElementById('close-drawer-btn').addEventListener('click', () => drawerEl.classList.add('closed'));
 
+document.getElementById('close-results-btn').addEventListener('click', () => {
+  resultsModal.classList.add('hidden');
+});
+document.getElementById('close-unlock-btn').addEventListener('click', () => {
+  unlockModal.classList.add('hidden');
+});
+
 lpBoostBtn.addEventListener('click', () => {
   const node = nodeMap.get(selectedNodeId);
   if (!node || !canUseLearningPoint(node.id, state)) return;
+  const before = getUnlockedSet(state);
   state = applyLearningPoint(node.id, state);
   saveState(state);
-  showToast(`Used 1 LP! ${node.shortLabel} leveled up.`);
+  const after = getUnlockedSet(state);
+  const newlyUnlocked = BOARD_NODES.filter((n) => after.has(n.id) && !before.has(n.id));
   renderAll();
+  showUnlockCelebration(node, newlyUnlocked);
 });
 
 document.getElementById('export-btn').addEventListener('click', () => exportStateFile(state));
@@ -669,6 +811,9 @@ document.getElementById('import-input').addEventListener('change', async (e) => 
 document.getElementById('pdf-book-btn').addEventListener('click', () => openPrintableProblemBook(BOARD_NODES));
 document.getElementById('reset-btn').addEventListener('click', () => {
   state = resetState();
+  mcqDrafts.clear();
+  identDrafts.clear();
+  webFileDrafts.clear();
   onboardingModal.classList.remove('hidden');
   drawerEl.classList.add('closed');
   centerWholeBoard();
