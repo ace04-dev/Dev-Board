@@ -285,7 +285,7 @@ body {
 
 /* Slide-over Lecture + Quiz + Code Drawer */
 .runner-drawer {
-  width: clamp(460px, 42vw, 680px);
+  width: clamp(480px, 44vw, 720px);
   max-width: 100vw;
   background: var(--surface);
   border-left: 1px solid var(--border);
@@ -293,6 +293,15 @@ body {
   flex-direction: column;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s ease;
   z-index: 8;
+}
+
+.runner-drawer.fullscreen-ide {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: 100vw;
+  border-left: none;
+  z-index: 25;
 }
 
 .runner-drawer.closed { width: 0; overflow: hidden; border-left: none; }
@@ -636,6 +645,100 @@ body {
   background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+/* Full-Screen 3-Column Coding IDE (Set 3) */
+.ide-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 10px;
+}
+
+.ide-problem-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ide-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.85fr 1.05fr;
+  gap: 14px;
+}
+
+@media (max-width: 1024px) {
+  .ide-grid {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+.ide-col {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ide-editor-col {
+  padding: 10px 12px;
+}
+
+.ide-editor-col .code-editor {
+  flex: 1;
+  min-height: 320px;
+}
+
+.file-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.add-file-btn {
+  cursor: pointer;
+  border: 1px dashed var(--sage);
+  background: transparent;
+  color: var(--sage-bright);
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.add-file-btn:hover {
+  background: var(--sage-dim);
+}
+
+.test-case-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+}
+
+.test-case-card.pass {
+  border-color: rgba(143, 168, 149, 0.55);
+  color: var(--sage-bright);
+}
+
+.test-case-card.fail {
+  border-color: rgba(217, 122, 122, 0.55);
+  color: var(--danger);
 }
 
 .modal-backdrop.high-z { z-index: 50; }

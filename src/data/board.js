@@ -265,19 +265,48 @@ export const BOARD_NODES = [
           explanation: 'The <button> tag creates a clickable button.',
         },
       ],
-      webChallenge: {
-        lockedLanguage: 'HTML + CSS + JavaScript (3-File Web Project)',
-        title: 'Interactive Status Button',
-        prompt:
-          'Connect all 3 files: In index.html, keep <code>&lt;p id="status"&gt;Waiting&lt;/p&gt;</code> and <code>&lt;button id="goBtn"&gt;Activate&lt;/button&gt;</code>. In style.css, give <code>#goBtn</code> a background-color (anything other than default). In script.js, when <code>#goBtn</code> is clicked, change <code>#status</code> textContent to "Active!".',
-        expectedOutput:
-          'Clicking the styled "Activate" button updates the paragraph text from "Waiting" to "Active!".',
-        files: {
-          'index.html': `<div class="box">\n  <p id="status">Waiting</p>\n  <button id="goBtn">Activate</button>\n</div>`,
-          'style.css': `.box {\n  font-family: sans-serif;\n  padding: 16px;\n}\n\n#goBtn {\n  padding: 8px 14px;\n  cursor: pointer;\n}`,
-          'script.js': `const btn = document.getElementById('goBtn');\nconst statusEl = document.getElementById('status');\n\n// Add click listener to update statusEl.textContent to "Active!"\n`,
+      webChallenges: [
+        {
+          id: 'cw-prob-1',
+          lockedLanguage: 'HTML + CSS + JavaScript (3-File Web Project)',
+          title: 'Problem 1: Interactive Status Button',
+          xpReward: 40,
+          prompt:
+            'Connect all 3 files: In index.html, keep <code>&lt;p id="status"&gt;Waiting&lt;/p&gt;</code> and <code>&lt;button id="goBtn"&gt;Activate&lt;/button&gt;</code>. In style.css, give <code>#goBtn</code> a custom background-color. In script.js, when <code>#goBtn</code> is clicked, change <code>#status</code> textContent to "Active!".',
+          expectedOutput:
+            'Clicking the styled "Activate" button updates the paragraph text from "Waiting" to "Active!".',
+          files: {
+            'index.html': `<div class="box">\n  <p id="status">Waiting</p>\n  <button id="goBtn">Activate</button>\n</div>`,
+            'style.css': `.box {\n  font-family: sans-serif;\n  padding: 16px;\n}\n\n#goBtn {\n  padding: 8px 14px;\n  cursor: pointer;\n}`,
+            'script.js': `const btn = document.getElementById('goBtn');\nconst statusEl = document.getElementById('status');\n\n// Add click listener to update statusEl.textContent to "Active!"\n`,
+          },
+          testLabels: [
+            'Test #1: #status and #goBtn exist in index.html',
+            'Test #2: #goBtn has a custom background-color in style.css',
+            'Test #3: Clicking #goBtn updates #status to "Active!"',
+          ],
         },
-      },
+        {
+          id: 'cw-prob-2',
+          lockedLanguage: 'HTML + CSS + JavaScript (3-File Web Project)',
+          title: 'Problem 2: Click Counter Card',
+          xpReward: 45,
+          prompt:
+            'In index.html, keep <code>.profile-card</code> with <code>&lt;span id="count"&gt;0&lt;/span&gt;</code> and <code>&lt;button id="incBtn"&gt;+1&lt;/button&gt;</code>. In style.css, give <code>.profile-card</code> padding > 0px. In script.js, increment <code>#count</code> by 1 each time <code>#incBtn</code> is clicked.',
+          expectedOutput:
+            'Clicking "+1" twice updates the counter text from "0" to "2".',
+          files: {
+            'index.html': `<div class="profile-card">\n  <p>Clicks: <span id="count">0</span></p>\n  <button id="incBtn">+1</button>\n</div>`,
+            'style.css': `.profile-card {\n  font-family: sans-serif;\n  border: 1px solid #ccc;\n}`,
+            'script.js': `let total = 0;\nconst countEl = document.getElementById('count');\nconst incBtn = document.getElementById('incBtn');\n\n// Increment total and update countEl.textContent on click\n`,
+          },
+          testLabels: [
+            'Test #1: .profile-card, #count, and #incBtn exist in index.html',
+            'Test #2: .profile-card has padding > 0px in style.css',
+            'Test #3: Clicking #incBtn twice updates #count to "2"',
+          ],
+        },
+      ],
     },
   }),
 

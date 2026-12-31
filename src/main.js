@@ -17,6 +17,7 @@ import {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DRAG_THRESHOLD_PX = 6;
+const XP_PER_QUESTION = 12;
 
 const nodeMap = new Map(BOARD_NODES.map((n) => [n.id, n]));
 const totalAssessments = BOARD_NODES.filter((n) => Boolean(n.assessment)).length;
@@ -24,13 +25,15 @@ const totalAssessments = BOARD_NODES.filter((n) => Boolean(n.assessment)).length
 let state = loadState();
 let selectedNodeId = state.profile.startingNodeId || 'web_dev';
 let drawerMode = 'lecture'; // 'lecture' | 'assessment'
-let currentSetIndex = 0; // 0 = MCQ, 1 = Identification, 2 = Web Code Challenge
-
-// Per-node assessment drafts (in-memory)
-const mcqDrafts = new Map(); // nodeId -> { [qId]: selectedIndex }
-const identDrafts = new Map(); // nodeId -> { [qId]: string }
-const webFileDrafts = new Map(); // nodeId -> { 'index.html': ..., 'style.css': ..., 'script.js': ... }
+let currentSetIndex = 0; // 0 = MCQ, 1 = Identification, 2 = 3-Col Web IDE
+let activeWebProblemIndex = 0;
 let activeWebFile = 'index.html';
+let addFileOpen = false;
+const webTestResults = new Map(); // problemId -> [{ label, passed, detail }]
+
+// Per-node assessment drafts
+const mcqDrafts = new Map();
+const identDrafts = new Map();
 
 // Smooth pan & zoom camera state
 let cam = { x: 0, y: 0, scale: 1 };
@@ -192,23 +195,31 @@ function showUnlockCelebration(sourceNode, newlyUnlockedNodes) {
   unlockModal.classList.remove('hidden');
 }
 
-function awardAssessmentXp(node, xpGain) {
+function awardXpAndMarkSolved(node, xpGain, newlySolvedIds, markNodeSolved = false) {
   const beforeUnlocked = getUnlockedSet(state);
   const nextNodeXp = {
     ...state.nodeXp,
     [node.id]: (state.nodeXp[node.id] ?? 0) + xpGain,
   };
-  if (node.parentMastery) {
+  if (node.parentMastery && xpGain > 0) {
     nextNodeXp[node.parentMastery] = (nextNodeXp[node.parentMastery] ?? 0) + xpGain;
   }
 
+  const nextSolvedQuestions = { ...state.solvedQuestions };
+  for (const qId of newlySolvedIds) {
+    nextSolvedQuestions[qId] = true;
+  }
+
   const today = new Date().toISOString().slice(0, 10);
-  const earnedDailyLp = state.lastLpDate !== today ? 1 : 0;
+  const earnedDailyLp = xpGain > 0 && state.lastLpDate !== today ? 1 : 0;
 
   state = {
     ...state,
     nodeXp: nextNodeXp,
-    solvedProblems: { ...state.solvedProblems, [node.id]: true },
+    solvedQuestions: nextSolvedQuestions,
+    solvedProblems: markNodeSolved
+      ? { ...state.solvedProblems, [node.id]: true }
+      : state.solvedProblems,
     learningPoints: state.learningPoints + earnedDailyLp,
     lastLpDate: earnedDailyLp ? today : state.lastLpDate,
   };
@@ -227,7 +238,9 @@ function openNode(node) {
   selectedNodeId = node.id;
   drawerMode = 'lecture';
   currentSetIndex = 0;
+  activeWebProblemIndex = 0;
   activeWebFile = 'index.html';
+  addFileOpen = false;
   drawerEl.classList.remove('closed');
   renderAll();
 }
@@ -326,9 +339,17 @@ function renderSummaryBar() {
   toggleDrawerBtn.disabled = false;
 }
 
+function getTotalSets(node) {
+  if (!node.assessment) return 0;
+  return node.assessment.webChallenges?.length ? 3 : 2;
+}
+
 function renderDrawer() {
   const node = nodeMap.get(selectedNodeId);
   if (!node) return;
+
+  const isFullscreenIde = drawerMode === 'assessment' && currentSetIndex === 2;
+  drawerEl.classList.toggle('fullscreen-ide', isFullscreenIde);
 
   drawerNodeTitleEl.textContent = node.title;
   drawerNodeSubEl.textContent = node.parentMastery
@@ -371,23 +392,35 @@ function renderLectureView(node) {
   });
 }
 
-function getTotalSets(node) {
-  if (!node.assessment) return 0;
-  return node.assessment.webChallenge ? 3 : 2;
+function getProblemFiles(problem) {
+  if (!state.codeWorkspaces[problem.id]) {
+    state.codeWorkspaces[problem.id] = { ...problem.files };
+    saveState(state);
+  }
+  return state.codeWorkspaces[problem.id];
 }
 
 function buildLiveHtml(files) {
+  const cssCombined = Object.entries(files)
+    .filter(([name]) => name.endsWith('.css'))
+    .map(([, content]) => content)
+    .join('\n');
+  const jsCombined = Object.entries(files)
+    .filter(([name]) => name.endsWith('.js'))
+    .map(([, content]) => content)
+    .join('\n');
+
   return `<!DOCTYPE html>
 <html>
-<head><style>${files['style.css'] ?? ''}</style></head>
+<head><style>${cssCombined}</style></head>
 <body>
 ${files['index.html'] ?? ''}
-<script>${files['script.js'] ?? ''}<\/script>
+<script>${jsCombined}<\/script>
 </body>
 </html>`;
 }
 
-function gradeWebChallenge(files) {
+function evaluateWebProblemTests(problem, files) {
   return new Promise((resolve) => {
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -400,30 +433,84 @@ function gradeWebChallenge(files) {
       try {
         const doc = iframe.contentDocument;
         const win = iframe.contentWindow;
-        const btn = doc.getElementById('goBtn');
-        const statusEl = doc.getElementById('status');
-        if (!btn || !statusEl) {
-          iframe.remove();
-          resolve({ ok: false, reason: 'Missing #goBtn or #status element in index.html.' });
-          return;
+        const results = [];
+
+        if (problem.id === 'cw-prob-1') {
+          const btn = doc.getElementById('goBtn');
+          const statusEl = doc.getElementById('status');
+          const t1 = Boolean(btn && statusEl);
+          results.push({
+            label: problem.testLabels[0],
+            passed: t1,
+            detail: t1 ? 'Found #status and #goBtn.' : 'Missing #status or #goBtn in index.html.',
+          });
+
+          let t2 = false;
+          if (btn) {
+            const bg = win.getComputedStyle(btn).backgroundColor;
+            t2 = Boolean(bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(239, 239, 239)');
+          }
+          results.push({
+            label: problem.testLabels[1],
+            passed: t2,
+            detail: t2 ? 'Custom background-color detected.' : 'Add a custom background-color to #goBtn in style.css.',
+          });
+
+          let t3 = false;
+          if (btn && statusEl) {
+            btn.click();
+            t3 = statusEl.textContent.trim() === 'Active!';
+          }
+          results.push({
+            label: problem.testLabels[2],
+            passed: t3,
+            detail: t3
+              ? '#status updated to "Active!" on click.'
+              : 'Clicking #goBtn did not change #status text to "Active!".',
+          });
+        } else {
+          // cw-prob-2: Click Counter Card
+          const card = doc.querySelector('.profile-card');
+          const countEl = doc.getElementById('count');
+          const incBtn = doc.getElementById('incBtn');
+          const t1 = Boolean(card && countEl && incBtn);
+          results.push({
+            label: problem.testLabels[0],
+            passed: t1,
+            detail: t1 ? 'Found .profile-card, #count, and #incBtn.' : 'Missing .profile-card, #count, or #incBtn in index.html.',
+          });
+
+          let t2 = false;
+          if (card) {
+            const pad = parseFloat(win.getComputedStyle(card).paddingTop || '0');
+            t2 = pad > 0;
+          }
+          results.push({
+            label: problem.testLabels[1],
+            passed: t2,
+            detail: t2 ? 'Padding > 0px detected on .profile-card.' : 'Add padding > 0px to .profile-card in style.css.',
+          });
+
+          let t3 = false;
+          if (incBtn && countEl) {
+            incBtn.click();
+            incBtn.click();
+            t3 = countEl.textContent.trim() === '2';
+          }
+          results.push({
+            label: problem.testLabels[2],
+            passed: t3,
+            detail: t3
+              ? '#count updated to "2" after 2 clicks.'
+              : `Expected #count to be "2" after 2 clicks, got "${countEl ? countEl.textContent.trim() : ''}".`,
+          });
         }
-        const bg = win.getComputedStyle(btn).backgroundColor;
-        const hasStyledBg = Boolean(bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(239, 239, 239)');
-        btn.click();
-        const textOk = statusEl.textContent.trim() === 'Active!';
+
         iframe.remove();
-        if (!hasStyledBg) {
-          resolve({ ok: false, reason: 'Set a custom background-color on #goBtn in style.css.' });
-          return;
-        }
-        if (!textOk) {
-          resolve({ ok: false, reason: 'Clicking #goBtn must update #status textContent to "Active!".' });
-          return;
-        }
-        resolve({ ok: true, reason: '' });
+        resolve(results);
       } catch (err) {
         iframe.remove();
-        resolve({ ok: false, reason: String(err) });
+        resolve([{ label: 'Runtime Error', passed: false, detail: String(err) }]);
       }
     };
 
@@ -431,19 +518,21 @@ function gradeWebChallenge(files) {
   });
 }
 
-async function submitFullAssessment(node) {
+function submitQuizSets(node) {
   const a = node.assessment;
   const mcqMap = mcqDrafts.get(node.id) ?? {};
   const identMap = identDrafts.get(node.id) ?? {};
 
   let score = 0;
-  let total = a.mcq.length + a.identification.length + (a.webChallenge ? 1 : 0);
+  const total = a.mcq.length + a.identification.length;
   const mistakes = [];
+  const newlySolvedIds = [];
 
   a.mcq.forEach((q, idx) => {
     const picked = mcqMap[q.id];
     if (picked === q.correctIndex) {
       score += 1;
+      if (!state.solvedQuestions[q.id]) newlySolvedIds.push(q.id);
     } else {
       mistakes.push({
         label: `Set 1 · Q${idx + 1}`,
@@ -460,6 +549,7 @@ async function submitFullAssessment(node) {
     const norm = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
     if (norm && q.acceptedAnswers.includes(norm)) {
       score += 1;
+      if (!state.solvedQuestions[q.id]) newlySolvedIds.push(q.id);
     } else {
       mistakes.push({
         label: `Set 2 · Q${idx + 1}`,
@@ -471,35 +561,21 @@ async function submitFullAssessment(node) {
     }
   });
 
-  if (a.webChallenge) {
-    const files = webFileDrafts.get(node.id) ?? { ...a.webChallenge.files };
-    const webRes = await gradeWebChallenge(files);
-    if (webRes.ok) {
-      score += 1;
-    } else {
-      mistakes.push({
-        label: 'Set 3 · Coding Challenge',
-        question: a.webChallenge.title,
-        yours: 'Submitted 3-file project',
-        correct: a.webChallenge.expectedOutput,
-        explanation: webRes.reason,
-      });
-    }
-  }
-
-  const ratio = total > 0 ? score / total : 0;
-  const isFirst = !state.solvedProblems[node.id];
-  const baseXp = a.xpReward ?? 100;
-  const earnedXp = ratio >= 0.6 ? Math.round((isFirst ? baseXp : baseXp * 0.2) * ratio) : 0;
+  const earnedXp = newlySolvedIds.length * XP_PER_QUESTION;
+  const allMastered = score === total;
 
   resultsTitleEl.textContent = `You scored ${score} out of ${total}`;
-  resultsXpLineEl.textContent =
-    earnedXp > 0
-      ? `Great job! You earned +${earnedXp} XP toward ${node.title}.`
-      : 'Score at least 60% to earn XP. Review your mistakes below and re-read the Lecture!';
+  if (earnedXp > 0) {
+    resultsXpLineEl.textContent = `Earned +${earnedXp} XP from ${newlySolvedIds.length} newly mastered question(s)!`;
+  } else if (score > 0) {
+    resultsXpLineEl.textContent =
+      'Already mastered! +0 XP (repeat farming is disabled to keep mastery honest).';
+  } else {
+    resultsXpLineEl.textContent = 'Review your mistakes below and re-read the Lecture!';
+  }
 
   if (mistakes.length === 0) {
-    resultsMistakesEl.innerHTML = `<div class="test-case pass">Zero mistakes! Clean sweep across all sets.</div>`;
+    resultsMistakesEl.innerHTML = `<div class="test-case pass">All answers correct! ${earnedXp > 0 ? `+${earnedXp} XP awarded.` : 'No repeat XP.'}</div>`;
   } else {
     resultsMistakesEl.innerHTML = mistakes
       .map(
@@ -515,10 +591,7 @@ async function submitFullAssessment(node) {
   }
 
   resultsModal.classList.remove('hidden');
-
-  if (earnedXp > 0) {
-    awardAssessmentXp(node, earnedXp);
-  }
+  awardXpAndMarkSolved(node, earnedXp, newlySolvedIds, allMastered);
 }
 
 function renderAssessmentView(node) {
@@ -537,12 +610,12 @@ function renderAssessmentView(node) {
         <h3>Set 1: Multiple Choice</h3>
         <span class="badge">${a.mcq.length} Questions</span>
       </div>
-      <div class="set-direction">Select one answer per question. Your score will be checked after you finish all sets.</div>
+      <div class="set-direction">Each newly answered question awards +${XP_PER_QUESTION} XP (once only). Select your answers below.</div>
       ${a.mcq
         .map(
           (q, idx) => `
         <div class="question-block">
-          <div class="question-prompt">${idx + 1}. ${q.question}</div>
+          <div class="question-prompt">${idx + 1}. ${q.question} ${state.solvedQuestions[q.id] ? '✓' : ''}</div>
           <div class="quiz-options">
             ${q.options
               .map(
@@ -569,14 +642,14 @@ function renderAssessmentView(node) {
 
     document.getElementById('go-next-set-btn').addEventListener('click', () => {
       currentSetIndex = 1;
-      renderAssessmentView(node);
+      renderDrawer();
     });
     return;
   }
 
   if (currentSetIndex === 1) {
     const identMap = identDrafts.get(node.id) ?? {};
-    const hasSet3 = Boolean(a.webChallenge);
+    const hasSet3 = Boolean(a.webChallenges?.length);
     challengeBodyEl.innerHTML = `
       <div class="set-header">
         <h3>Set 2: Identification</h3>
@@ -587,17 +660,16 @@ function renderAssessmentView(node) {
         .map(
           (q, idx) => `
         <div class="question-block">
-          <div class="question-prompt">${idx + 1}. ${q.question}</div>
+          <div class="question-prompt">${idx + 1}. ${q.question} ${state.solvedQuestions[q.id] ? '✓' : ''}</div>
           <input class="ident-input" type="text" data-qid="${q.id}" placeholder="Type one word..." value="${identMap[q.id] ?? ''}" />
         </div>
       `
         )
         .join('')}
-      ${
-        hasSet3
-          ? `<button id="go-set3-btn" class="btn btn-primary">Next: Set 3 (Code Challenge) →</button>`
-          : `<button id="confirm-all-btn" class="btn btn-primary">Confirm &amp; Submit All</button>`
-      }
+      <div class="editor-actions">
+        <button id="confirm-quiz-btn" class="btn btn-primary">Confirm &amp; Submit Quiz Sets</button>
+        ${hasSet3 ? `<button id="go-set3-btn" class="btn btn-blossom">Open Set 3 (Full-Screen IDE) →</button>` : ''}
+      </div>
     `;
 
     for (const inp of challengeBodyEl.querySelectorAll('.ident-input')) {
@@ -608,53 +680,104 @@ function renderAssessmentView(node) {
       });
     }
 
+    document.getElementById('confirm-quiz-btn').addEventListener('click', () => submitQuizSets(node));
     document.getElementById('go-set3-btn')?.addEventListener('click', () => {
       currentSetIndex = 2;
-      renderAssessmentView(node);
-    });
-
-    document.getElementById('confirm-all-btn')?.addEventListener('click', () => {
-      submitFullAssessment(node);
+      renderDrawer();
     });
     return;
   }
 
-  // Set 3: CodeChum-style 3-File Web Challenge
-  const wc = a.webChallenge;
-  if (!webFileDrafts.has(node.id)) {
-    webFileDrafts.set(node.id, { ...wc.files });
-  }
-  const files = webFileDrafts.get(node.id);
+  // Set 3: Full-Screen 3-Column Coding IDE
+  const problems = a.webChallenges;
+  const problem = problems[activeWebProblemIndex] ?? problems[0];
+  const files = getProblemFiles(problem);
   const fileNames = Object.keys(files);
+  if (!fileNames.includes(activeWebFile)) activeWebFile = fileNames[0];
+
+  const results =
+    webTestResults.get(problem.id) ??
+    problem.testLabels.map((label) => ({ label, passed: null, detail: 'Not run yet' }));
 
   challengeBodyEl.innerHTML = `
-    <div class="set-header">
-      <h3>Set 3: ${wc.title}</h3>
-      <span class="badge">Coding</span>
-    </div>
-    <div class="lang-lock-bar">
-      <span>Locked Language: <strong>${wc.lockedLanguage}</strong></span>
-      <span>Read-only stack</span>
-    </div>
-    <p class="problem-desc">${wc.prompt}</p>
-    <div class="problem-examples"><strong>Expected Output:</strong> ${wc.expectedOutput}</div>
-    <div>
-      <div class="file-tabs">
-        ${fileNames
+    <div class="ide-shell">
+      <div class="ide-problem-bar">
+        ${problems
           .map(
-            (fn) =>
-              `<button class="file-tab ${fn === activeWebFile ? 'active' : ''}" data-file="${fn}">${fn}</button>`
+            (p, idx) =>
+              `<button class="tab-btn ${idx === activeWebProblemIndex ? 'active' : ''} ${
+                state.solvedQuestions[p.id] ? 'solved' : ''
+              }" data-pidx="${idx}">${p.title}</button>`
           )
           .join('')}
+        <span class="badge" style="margin-left:auto;">${
+          state.solvedQuestions[problem.id] ? 'Solved (0 repeat XP)' : `+${problem.xpReward} XP`
+        }</span>
       </div>
-      <textarea id="web-code-editor" class="code-editor" spellcheck="false">${files[activeWebFile]}</textarea>
+
+      <div class="ide-grid">
+        <!-- Left Column: Problem & Expected Output -->
+        <div class="ide-col">
+          <div class="lang-lock-bar">
+            <span>Locked: <strong>${problem.lockedLanguage}</strong></span>
+          </div>
+          <h3>${problem.title}</h3>
+          <p class="problem-desc">${problem.prompt}</p>
+          <div class="problem-examples"><strong>Expected Output:</strong><br/>${problem.expectedOutput}</div>
+          <div class="muted-small">Folder: <code>/${problem.id}/</code> (saved automatically)</div>
+        </div>
+
+        <!-- Center Column: Multi-File Code Editor + Dynamic '+' File -->
+        <div class="ide-col ide-editor-col">
+          <div class="file-tabs-row">
+            ${fileNames
+              .map(
+                (fn) =>
+                  `<button class="file-tab ${fn === activeWebFile ? 'active' : ''}" data-file="${fn}">${fn}</button>`
+              )
+              .join('')}
+            <button id="add-file-btn" class="add-file-btn" title="Add a new file to this problem folder">+ Add File</button>
+          </div>
+          ${
+            addFileOpen
+              ? `<div class="editor-actions">
+                  <input id="new-file-input" class="ident-input" type="text" placeholder="e.g. page2.html, api.php, extra.css" style="flex:1;" />
+                  <button id="create-file-btn" class="btn btn-primary">Create</button>
+                </div>`
+              : ''
+          }
+          <textarea id="web-code-editor" class="code-editor" spellcheck="false">${files[activeWebFile]}</textarea>
+        </div>
+
+        <!-- Right Column: Test Cases, Preview & Run Button -->
+        <div class="ide-col">
+          <h3>Test Cases</h3>
+          ${results
+            .map(
+              (r) =>
+                `<div class="test-case-card ${
+                  r.passed === true ? 'pass' : r.passed === false ? 'fail' : ''
+                }">
+                  <strong>${r.passed === true ? 'PASS' : r.passed === false ? 'FAIL' : 'PENDING'}</strong> · ${r.label}
+                  <div class="muted-small">${r.detail}</div>
+                </div>`
+            )
+            .join('')}
+          <iframe id="preview-frame" class="preview-frame" title="Live Web Preview"></iframe>
+          <button id="run-tests-btn" class="btn btn-primary btn-full">Run Test Cases</button>
+        </div>
+      </div>
     </div>
-    <div class="editor-actions">
-      <button id="preview-btn" class="btn btn-ghost">Run Live Preview</button>
-      <button id="confirm-all-btn" class="btn btn-primary">Confirm &amp; Submit All</button>
-    </div>
-    <iframe id="preview-frame" class="preview-frame" title="Live Web Preview"></iframe>
   `;
+
+  for (const pBtn of challengeBodyEl.querySelectorAll('.ide-problem-bar .tab-btn')) {
+    pBtn.addEventListener('click', () => {
+      activeWebProblemIndex = Number(pBtn.dataset.pidx);
+      activeWebFile = 'index.html';
+      addFileOpen = false;
+      renderAssessmentView(node);
+    });
+  }
 
   for (const tab of challengeBodyEl.querySelectorAll('.file-tab')) {
     tab.addEventListener('click', () => {
@@ -663,19 +786,71 @@ function renderAssessmentView(node) {
     });
   }
 
-  document.getElementById('web-code-editor').addEventListener('input', (e) => {
-    files[activeWebFile] = e.target.value;
-    webFileDrafts.set(node.id, files);
+  document.getElementById('add-file-btn').addEventListener('click', () => {
+    addFileOpen = !addFileOpen;
+    renderAssessmentView(node);
   });
 
+  document.getElementById('create-file-btn')?.addEventListener('click', () => {
+    const rawName = document.getElementById('new-file-input').value.trim();
+    if (!rawName || rawName.includes('/')) {
+      showToast('Enter a valid filename like page2.html or api.php.');
+      return;
+    }
+    if (!files[rawName]) {
+      files[rawName] = `/* ${rawName} */\n`;
+      state.codeWorkspaces[problem.id] = files;
+      saveState(state);
+    }
+    activeWebFile = rawName;
+    addFileOpen = false;
+    renderAssessmentView(node);
+  });
+
+  const editor = document.getElementById('web-code-editor');
   const previewFrame = document.getElementById('preview-frame');
   previewFrame.srcdoc = buildLiveHtml(files);
-  document.getElementById('preview-btn').addEventListener('click', () => {
-    previewFrame.srcdoc = buildLiveHtml(files);
+
+  editor.addEventListener('input', (e) => {
+    files[activeWebFile] = e.target.value;
+    state.codeWorkspaces[problem.id] = files;
+    saveState(state);
   });
 
-  document.getElementById('confirm-all-btn').addEventListener('click', () => {
-    submitFullAssessment(node);
+  document.getElementById('run-tests-btn').addEventListener('click', async () => {
+    previewFrame.srcdoc = buildLiveHtml(files);
+    const res = await evaluateWebProblemTests(problem, files);
+    webTestResults.set(problem.id, res);
+
+    const passedCount = res.filter((r) => r.passed).length;
+    const allPassed = passedCount === res.length;
+
+    if (allPassed) {
+      const alreadySolved = Boolean(state.solvedQuestions[problem.id]);
+      const xpGain = alreadySolved ? 0 : problem.xpReward;
+      resultsTitleEl.textContent = `Congratulations! ${problem.title} Passed (${passedCount}/${res.length})`;
+      resultsXpLineEl.textContent = alreadySolved
+        ? 'Already solved previously — +0 repeat XP.'
+        : `You earned +${xpGain} XP!`;
+      resultsMistakesEl.innerHTML = `<div class="test-case pass">All ${res.length} test cases passed cleanly.</div>`;
+      resultsModal.classList.remove('hidden');
+
+      const allNodeProbsSolved = problems.every(
+        (p) => p.id === problem.id || state.solvedQuestions[p.id]
+      );
+      awardXpAndMarkSolved(node, xpGain, alreadySolved ? [] : [problem.id], allNodeProbsSolved);
+    } else {
+      const failed = res.filter((r) => !r.passed);
+      resultsTitleEl.textContent = `${passedCount} of ${res.length} Test Cases Passed`;
+      resultsXpLineEl.textContent = 'Check the failing test details below (no spoilers) and try again!';
+      resultsMistakesEl.innerHTML = failed
+        .map(
+          (f) => `<div class="mistake-item"><strong>${f.label}</strong><div class="mistake-exp">${f.detail}</div></div>`
+        )
+        .join('');
+      resultsModal.classList.remove('hidden');
+      renderAssessmentView(node);
+    }
   });
 }
 
@@ -770,9 +945,13 @@ toggleDrawerBtn.addEventListener('click', () => {
     if (node) openNode(node);
   } else {
     drawerEl.classList.add('closed');
+    drawerEl.classList.remove('fullscreen-ide');
   }
 });
-document.getElementById('close-drawer-btn').addEventListener('click', () => drawerEl.classList.add('closed'));
+document.getElementById('close-drawer-btn').addEventListener('click', () => {
+  drawerEl.classList.add('closed');
+  drawerEl.classList.remove('fullscreen-ide');
+});
 
 document.getElementById('close-results-btn').addEventListener('click', () => {
   resultsModal.classList.add('hidden');
@@ -813,9 +992,10 @@ document.getElementById('reset-btn').addEventListener('click', () => {
   state = resetState();
   mcqDrafts.clear();
   identDrafts.clear();
-  webFileDrafts.clear();
+  webTestResults.clear();
   onboardingModal.classList.remove('hidden');
   drawerEl.classList.add('closed');
+  drawerEl.classList.remove('fullscreen-ide');
   centerWholeBoard();
   renderAll();
 });

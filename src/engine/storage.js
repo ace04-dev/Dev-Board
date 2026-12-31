@@ -1,13 +1,15 @@
-const STORAGE_KEY = 'dev_board_local_v2';
+const STORAGE_KEY = 'dev_board_local_v3';
 
 export function createInitialState() {
   return {
     profile: {
       ign: '',
-      startingNodeId: 'core_web',
+      startingNodeId: 'web_dev',
     },
     nodeXp: {},
     solvedProblems: {},
+    solvedQuestions: {}, // Per-question anti-abuse map: { [questionId]: true }
+    codeWorkspaces: {}, // Per-problem virtual folders: { [problemId]: { filename: content } }
     learningPoints: 3,
     lastLpDate: null,
   };
