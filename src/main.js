@@ -296,8 +296,9 @@ function renderBoard() {
     g.setAttribute('class', classes);
 
     const radius = isCenter ? 58 : node.kind === 'class' ? 40 : node.kind === 'group' ? 35 : 31;
+    const isSidebarOpen = !drawerEl.classList.contains('closed');
 
-    if (node.id === selectedNodeId) {
+    if (isSidebarOpen && node.id === selectedNodeId) {
       const pulse1 = document.createElementNS(SVG_NS, 'circle');
       pulse1.setAttribute('cx', node.x);
       pulse1.setAttribute('cy', node.y);
@@ -1158,11 +1159,13 @@ toggleDrawerBtn.addEventListener('click', () => {
   } else {
     drawerEl.classList.add('closed');
     drawerEl.classList.remove('fullscreen-ide');
+    renderBoard();
   }
 });
 document.getElementById('close-drawer-btn').addEventListener('click', () => {
   drawerEl.classList.add('closed');
   drawerEl.classList.remove('fullscreen-ide');
+  renderBoard();
 });
 
 document.getElementById('close-results-btn').addEventListener('click', () => {
