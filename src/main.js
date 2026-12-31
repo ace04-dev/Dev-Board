@@ -26,7 +26,7 @@ let state = loadState();
 let selectedNodeId = state.profile.startingNodeId || 'web_dev';
 let drawerMode = 'lecture'; // 'lecture' | 'assessment'
 let currentLecturePage = 0;
-let activeLevelIndex = 0;
+let activeLevelIndex = null;
 let currentSetIndex = 0; // 0 = MCQ, 1 = Identification, 2 = 3-Col Web IDE
 let activeWebProblemIndex = 0;
 let activeWebFile = 'index.html';
@@ -70,6 +70,7 @@ const drawerNodeTitleEl = document.getElementById('drawer-node-title');
 const drawerNodeSubEl = document.getElementById('drawer-node-sub');
 const modeTabsEl = document.getElementById('mode-tabs');
 const setNavEl = document.getElementById('set-nav');
+const selectLevelBtn = document.getElementById('select-level-btn');
 const prevSetBtn = document.getElementById('prev-set-btn');
 const nextSetBtn = document.getElementById('next-set-btn');
 const setIndicatorEl = document.getElementById('set-indicator');
@@ -250,7 +251,7 @@ function openNode(node) {
   selectedNodeId = node.id;
   drawerMode = 'lecture';
   currentLecturePage = 0;
-  activeLevelIndex = 0;
+  activeLevelIndex = null;
   currentSetIndex = 0;
   activeWebProblemIndex = 0;
   activeWebFile = 'index.html';
@@ -372,11 +373,12 @@ function getLevelCompletionPct(levelObj) {
 
 function isLevelUnlocked(levels, idx) {
   if (idx === 0) return true;
-  return getLevelCompletionPct(levels[idx - 1]) >= 100;
+  return getLevelCompletionPct(levels[idx - 1]) >= 90;
 }
 
 function getTotalSets(node) {
   const levels = getNodeLevels(node);
+  if (activeLevelIndex === null) return 0;
   const lvl = levels[activeLevelIndex];
   if (!lvl) return 0;
   return lvl.webChallenges?.length ? 3 : 2;
@@ -387,7 +389,12 @@ function renderDrawer() {
   if (!node) return;
 
   const levels = getNodeLevels(node);
-  const isFullscreenIde = drawerMode === 'assessment' && currentSetIndex === 2;
+  if (levels.length === 1 && activeLevelIndex === null) {
+    activeLevelIndex = 0;
+  }
+
+  const isFullscreenIde =
+    drawerMode === 'assessment' && activeLevelIndex !== null && currentSetIndex === 2;
   drawerEl.classList.toggle('fullscreen-ide', isFullscreenIde);
 
   drawerNodeTitleEl.textContent = node.title;
@@ -407,7 +414,14 @@ function renderDrawer() {
     return;
   }
 
+  if (activeLevelIndex === null) {
+    setNavEl.classList.add('hidden');
+    renderLevelPicker(node, levels);
+    return;
+  }
+
   setNavEl.classList.remove('hidden');
+  selectLevelBtn.classList.toggle('hidden', levels.length <= 1);
   renderAssessmentView(node);
 }
 
@@ -460,9 +474,51 @@ function renderLectureView(node) {
 
   document.getElementById('proceed-assessment-btn')?.addEventListener('click', () => {
     drawerMode = 'assessment';
+    const levels = getNodeLevels(node);
+    activeLevelIndex = levels.length === 1 ? 0 : null;
     currentSetIndex = 0;
     renderDrawer();
   });
+}
+
+function renderLevelPicker(node, levels) {
+  challengeBodyEl.innerHTML = `
+    <div class="set-header">
+      <h3>Select Assessment Level</h3>
+      <span class="badge">${levels.length} Levels</span>
+    </div>
+    <div class="set-direction">Complete at least <strong>90%</strong> of a level to unlock the next level.</div>
+    <div class="level-picker-list">
+      ${levels
+        .map((lvl, idx) => {
+          const unlocked = isLevelUnlocked(levels, idx);
+          const pct = getLevelCompletionPct(lvl);
+          return `
+            <button class="level-card" data-lidx="${idx}" ${unlocked ? '' : 'disabled'}>
+              <div>
+                <div class="level-card-title">${escapeHtml(lvl.label)}</div>
+                <div class="level-card-sub">${
+                  unlocked
+                    ? `Completion: ${pct}%`
+                    : `Locked · Reach 90% in Level ${idx} to unlock`
+                }</div>
+              </div>
+              <span class="badge">${unlocked ? `${pct}%` : 'Locked'}</span>
+            </button>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+
+  for (const card of challengeBodyEl.querySelectorAll('.level-card')) {
+    card.addEventListener('click', () => {
+      activeLevelIndex = Number(card.dataset.lidx);
+      currentSetIndex = 0;
+      activeWebProblemIndex = 0;
+      renderDrawer();
+    });
+  }
 }
 
 function getProblemFiles(problem) {
@@ -686,51 +742,21 @@ function submitQuizSets(node, levelObj) {
   awardXpAndMarkSolved(node, earnedXp, newlySolvedIds, allMastered);
 }
 
-function renderLevelBarHtml(levels) {
-  if (levels.length <= 1) return '';
-  return `
-    <div class="level-bar">
-      ${levels
-        .map((lvl, idx) => {
-          const unlocked = isLevelUnlocked(levels, idx);
-          const pct = getLevelCompletionPct(lvl);
-          return `<button class="level-pill ${idx === activeLevelIndex ? 'active' : ''}" data-lidx="${idx}" ${
-            unlocked ? '' : 'disabled'
-          }>${lvl.label} · ${unlocked ? `${pct}%` : 'Locked'}</button>`;
-        })
-        .join('')}
-    </div>
-  `;
-}
-
-function wireLevelBar(node) {
-  for (const pill of challengeBodyEl.querySelectorAll('.level-pill')) {
-    pill.addEventListener('click', () => {
-      activeLevelIndex = Number(pill.dataset.lidx);
-      currentSetIndex = 0;
-      activeWebProblemIndex = 0;
-      renderDrawer();
-    });
-  }
-}
-
 function renderAssessmentView(node) {
   const levels = getNodeLevels(node);
   const a = levels[activeLevelIndex];
   if (!a) return;
 
   const totalSets = getTotalSets(node);
-  setIndicatorEl.textContent = `Set ${currentSetIndex + 1} / ${totalSets}`;
+  setIndicatorEl.textContent = `Level ${activeLevelIndex + 1} · Set ${currentSetIndex + 1} / ${totalSets}`;
   prevSetBtn.disabled = currentSetIndex === 0;
   nextSetBtn.disabled = currentSetIndex >= totalSets - 1;
 
   const { mcq, identification } = getShuffledQuestions(node, a);
-  const levelBarHtml = renderLevelBarHtml(levels);
 
   if (currentSetIndex === 0) {
     const mcqMap = mcqDrafts.get(node.id) ?? {};
     challengeBodyEl.innerHTML = `
-      ${levelBarHtml}
       <div class="set-header">
         <h3>Set 1: Multiple Choice</h3>
         <span class="badge">${mcq.length} Questions</span>
@@ -756,7 +782,6 @@ function renderAssessmentView(node) {
       <button id="go-next-set-btn" class="btn btn-primary">Next: Set 2 (Identification) →</button>
     `;
 
-    wireLevelBar(node);
     for (const btn of challengeBodyEl.querySelectorAll('.quiz-option')) {
       btn.addEventListener('click', () => {
         const cur = mcqDrafts.get(node.id) ?? {};
@@ -777,7 +802,6 @@ function renderAssessmentView(node) {
     const identMap = identDrafts.get(node.id) ?? {};
     const hasSet3 = Boolean(a.webChallenges?.length);
     challengeBodyEl.innerHTML = `
-      ${levelBarHtml}
       <div class="set-header">
         <h3>Set 2: Identification</h3>
         <span class="badge">${identification.length} Questions</span>
@@ -799,7 +823,6 @@ function renderAssessmentView(node) {
       </div>
     `;
 
-    wireLevelBar(node);
     for (const inp of challengeBodyEl.querySelectorAll('.ident-input')) {
       inp.addEventListener('input', (e) => {
         const cur = identDrafts.get(node.id) ?? {};
@@ -829,7 +852,6 @@ function renderAssessmentView(node) {
 
   challengeBodyEl.innerHTML = `
     <div class="ide-shell">
-      ${levelBarHtml}
       <div class="ide-problem-bar">
         ${problems
           .map(
@@ -899,7 +921,6 @@ function renderAssessmentView(node) {
     </div>
   `;
 
-  wireLevelBar(node);
   for (const pBtn of challengeBodyEl.querySelectorAll('.ide-problem-bar .tab-btn')) {
     pBtn.addEventListener('click', () => {
       activeWebProblemIndex = Number(pBtn.dataset.pidx);
@@ -1067,6 +1088,12 @@ for (const btn of modeTabsEl.querySelectorAll('.mode-tab')) {
     renderDrawer();
   });
 }
+
+selectLevelBtn.addEventListener('click', () => {
+  activeLevelIndex = null;
+  currentSetIndex = 0;
+  renderDrawer();
+});
 
 prevSetBtn.addEventListener('click', () => {
   if (currentSetIndex > 0) {
