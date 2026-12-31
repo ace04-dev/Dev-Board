@@ -432,6 +432,67 @@ body {
   font-size: 0.84rem;
 }
 
+.lec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin: 4px 0;
+}
+
+.lec-table th, .lec-table td {
+  border: 1px solid var(--border);
+  padding: 7px 10px;
+  text-align: left;
+}
+
+.lec-table th {
+  background: var(--surface-elevated);
+  color: var(--sage-bright);
+}
+
+.lec-code {
+  background: #101211;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #e7ede9;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.level-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #151917;
+}
+
+.level-pill {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.level-pill.active {
+  border-color: var(--sage);
+  color: var(--text);
+  background: var(--sage-dim);
+}
+
+.level-pill:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
 /* Quiz Styles */
 .quiz-options { display: flex; flex-direction: column; gap: 8px; }
 .quiz-option {

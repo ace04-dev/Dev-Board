@@ -26,12 +26,13 @@ let state = loadState();
 let selectedNodeId = state.profile.startingNodeId || 'web_dev';
 let drawerMode = 'lecture'; // 'lecture' | 'assessment'
 let currentLecturePage = 0;
+let activeLevelIndex = 0;
 let currentSetIndex = 0; // 0 = MCQ, 1 = Identification, 2 = 3-Col Web IDE
 let activeWebProblemIndex = 0;
 let activeWebFile = 'index.html';
 let addFileOpen = false;
 const webTestResults = new Map(); // problemId -> [{ label, passed, detail }]
-const shuffledAssessments = new Map(); // nodeId -> { mcq: [...], identification: [...] }
+const shuffledAssessments = new Map(); // levelKey -> { mcq: [...], identification: [...] }
 
 // Per-node assessment drafts
 const mcqDrafts = new Map();
@@ -97,6 +98,14 @@ function showToast(msg) {
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function clientToSvg(clientX, clientY) {
@@ -176,6 +185,7 @@ function renderTopStats() {
   headerIgnEl.textContent = `· ${ign}`;
   totalMasteryEl.textContent = String(calculateTotalMastery(BOARD_NODES, state));
   lpCountEl.textContent = String(state.learningPoints);
+  const totalAssessments = BOARD_NODES.filter((n) => getNodeLevels(n).length > 0).length;
   solvedCountEl.textContent = `${Object.keys(state.solvedProblems).length} / ${totalAssessments}`;
 }
 
@@ -240,6 +250,7 @@ function openNode(node) {
   selectedNodeId = node.id;
   drawerMode = 'lecture';
   currentLecturePage = 0;
+  activeLevelIndex = 0;
   currentSetIndex = 0;
   activeWebProblemIndex = 0;
   activeWebFile = 'index.html';
@@ -342,15 +353,40 @@ function renderSummaryBar() {
   toggleDrawerBtn.disabled = false;
 }
 
+function getNodeLevels(node) {
+  if (node.levels?.length) return node.levels;
+  if (node.assessment) return [{ id: 'level1', label: 'Level 1', ...node.assessment }];
+  return [];
+}
+
+function getLevelCompletionPct(levelObj) {
+  const ids = [
+    ...(levelObj.mcq ?? []).map((q) => q.id),
+    ...(levelObj.identification ?? []).map((q) => q.id),
+    ...(levelObj.webChallenges ?? []).map((p) => p.id),
+  ];
+  if (ids.length === 0) return 0;
+  const done = ids.filter((id) => state.solvedQuestions[id]).length;
+  return Math.round((done / ids.length) * 100);
+}
+
+function isLevelUnlocked(levels, idx) {
+  if (idx === 0) return true;
+  return getLevelCompletionPct(levels[idx - 1]) >= 100;
+}
+
 function getTotalSets(node) {
-  if (!node.assessment) return 0;
-  return node.assessment.webChallenges?.length ? 3 : 2;
+  const levels = getNodeLevels(node);
+  const lvl = levels[activeLevelIndex];
+  if (!lvl) return 0;
+  return lvl.webChallenges?.length ? 3 : 2;
 }
 
 function renderDrawer() {
   const node = nodeMap.get(selectedNodeId);
   if (!node) return;
 
+  const levels = getNodeLevels(node);
   const isFullscreenIde = drawerMode === 'assessment' && currentSetIndex === 2;
   drawerEl.classList.toggle('fullscreen-ide', isFullscreenIde);
 
@@ -362,7 +398,7 @@ function renderDrawer() {
   for (const btn of modeTabsEl.querySelectorAll('.mode-tab')) {
     const m = btn.dataset.mode;
     btn.classList.toggle('active', m === drawerMode);
-    if (m === 'assessment') btn.disabled = !node.assessment;
+    if (m === 'assessment') btn.disabled = levels.length === 0;
   }
 
   if (drawerMode === 'lecture') {
@@ -376,7 +412,7 @@ function renderDrawer() {
 }
 
 function renderLectureView(node) {
-  const hasAssessment = Boolean(node.assessment);
+  const hasAssessment = getNodeLevels(node).length > 0;
   const pages = node.lecturePages ?? [
     {
       title: node.title,
@@ -438,6 +474,7 @@ function getProblemFiles(problem) {
 }
 
 function buildLiveHtml(files) {
+  const rawHtml = files['index.html'] ?? '';
   const cssCombined = Object.entries(files)
     .filter(([name]) => name.endsWith('.css'))
     .map(([, content]) => content)
@@ -447,12 +484,30 @@ function buildLiveHtml(files) {
     .map(([, content]) => content)
     .join('\n');
 
+  const styleTag = cssCombined ? `<style>${cssCombined}</style>` : '';
+  const scriptTag = jsCombined ? `<script>${jsCombined}<\/script>` : '';
+
+  if (/<html[\s>]/i.test(rawHtml) || /<body[\s>]/i.test(rawHtml)) {
+    let doc = rawHtml;
+    if (styleTag) {
+      doc = /<\/head>/i.test(doc)
+        ? doc.replace(/<\/head>/i, `${styleTag}</head>`)
+        : `${styleTag}\n${doc}`;
+    }
+    if (scriptTag) {
+      doc = /<\/body>/i.test(doc)
+        ? doc.replace(/<\/body>/i, `${scriptTag}</body>`)
+        : `${doc}\n${scriptTag}`;
+    }
+    return doc;
+  }
+
   return `<!DOCTYPE html>
 <html>
-<head><style>${cssCombined}</style></head>
+<head>${styleTag}</head>
 <body>
-${files['index.html'] ?? ''}
-<script>${jsCombined}<\/script>
+${rawHtml}
+${scriptTag}
 </body>
 </html>`;
 }
@@ -472,75 +527,55 @@ function evaluateWebProblemTests(problem, files) {
         const win = iframe.contentWindow;
         const results = [];
 
-        if (problem.id === 'cw-prob-1') {
+        if (problem.id === 'cw1-prob-1') {
+          const headTitle = doc.querySelector('head title');
+          const h1 = doc.querySelector('body h1');
+          const p = doc.querySelector('body p');
+          const t1 = Boolean(headTitle && headTitle.textContent.trim().length > 0);
+          const t2 = Boolean(h1 && h1.textContent.trim() === 'Welcome!');
+          const t3 = Boolean(p && p.textContent.trim() === 'This is my first website.');
+          results.push(
+            { label: problem.testLabels[0], passed: t1, detail: t1 ? 'Found <head> and <title>.' : 'Include <head><title>...</title></head>.' },
+            { label: problem.testLabels[1], passed: t2, detail: t2 ? 'Found <h1>Welcome!</h1>.' : 'Add <h1>Welcome!</h1> inside <body>.' },
+            { label: problem.testLabels[2], passed: t3, detail: t3 ? 'Found <p>This is my first website.</p>.' : 'Add <p>This is my first website.</p> inside <body>.' }
+          );
+        } else if (problem.id === 'cw1-prob-2') {
+          const h1 = doc.querySelector('body h1#page-title');
+          const card = doc.querySelector('body div.profile-card');
+          const hasInner = Boolean(card && card.querySelector('h2') && card.querySelector('p') && card.querySelector('button'));
+          results.push(
+            { label: problem.testLabels[0], passed: Boolean(h1), detail: h1 ? 'Found <h1 id="page-title">.' : 'Add <h1 id="page-title">...</h1> inside <body>.' },
+            { label: problem.testLabels[1], passed: Boolean(card), detail: card ? 'Found <div class="profile-card">.' : 'Add <div class="profile-card">...</div>.' },
+            { label: problem.testLabels[2], passed: hasInner, detail: hasInner ? 'Found <h2>, <p>, and <button> inside .profile-card.' : 'Place <h2>, <p>, and <button> inside .profile-card.' }
+          );
+        } else if (problem.id === 'cw2-prob-1') {
+          const titleEl = doc.getElementById('page-title');
+          const card = doc.querySelector('.profile-card');
+          const t1 = Boolean(titleEl && win.getComputedStyle(titleEl).color === 'rgb(143, 168, 149)');
+          const t2 = Boolean(card && win.getComputedStyle(card).backgroundColor === 'rgb(35, 40, 38)');
+          const pad = card ? parseFloat(win.getComputedStyle(card).paddingTop || '0') : 0;
+          const t3 = pad >= 16;
+          results.push(
+            { label: problem.testLabels[0], passed: t1, detail: t1 ? '#page-title color is #8fa895.' : 'Set #page-title { color: #8fa895; } in style.css.' },
+            { label: problem.testLabels[1], passed: t2, detail: t2 ? '.profile-card background is #232826.' : 'Set background-color: #232826; on .profile-card.' },
+            { label: problem.testLabels[2], passed: t3, detail: t3 ? '.profile-card padding >= 16px.' : 'Set padding: 16px; on .profile-card.' }
+          );
+        } else {
+          // cw3-prob-1 (Level 3 full trio)
           const btn = doc.getElementById('goBtn');
           const statusEl = doc.getElementById('status');
           const t1 = Boolean(btn && statusEl);
-          results.push({
-            label: problem.testLabels[0],
-            passed: t1,
-            detail: t1 ? 'Found #status and #goBtn.' : 'Missing #status or #goBtn in index.html.',
-          });
-
-          let t2 = false;
-          if (btn) {
-            const bg = win.getComputedStyle(btn).backgroundColor;
-            t2 = Boolean(bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(239, 239, 239)');
-          }
-          results.push({
-            label: problem.testLabels[1],
-            passed: t2,
-            detail: t2 ? 'Custom background-color detected.' : 'Add a custom background-color to #goBtn in style.css.',
-          });
-
+          const t2 = Boolean(btn && win.getComputedStyle(btn).backgroundColor === 'rgb(143, 168, 149)');
           let t3 = false;
           if (btn && statusEl) {
             btn.click();
             t3 = statusEl.textContent.trim() === 'Active!';
           }
-          results.push({
-            label: problem.testLabels[2],
-            passed: t3,
-            detail: t3
-              ? '#status updated to "Active!" on click.'
-              : 'Clicking #goBtn did not change #status text to "Active!".',
-          });
-        } else {
-          // cw-prob-2: Click Counter Card
-          const card = doc.querySelector('.profile-card');
-          const countEl = doc.getElementById('count');
-          const incBtn = doc.getElementById('incBtn');
-          const t1 = Boolean(card && countEl && incBtn);
-          results.push({
-            label: problem.testLabels[0],
-            passed: t1,
-            detail: t1 ? 'Found .profile-card, #count, and #incBtn.' : 'Missing .profile-card, #count, or #incBtn in index.html.',
-          });
-
-          let t2 = false;
-          if (card) {
-            const pad = parseFloat(win.getComputedStyle(card).paddingTop || '0');
-            t2 = pad > 0;
-          }
-          results.push({
-            label: problem.testLabels[1],
-            passed: t2,
-            detail: t2 ? 'Padding > 0px detected on .profile-card.' : 'Add padding > 0px to .profile-card in style.css.',
-          });
-
-          let t3 = false;
-          if (incBtn && countEl) {
-            incBtn.click();
-            incBtn.click();
-            t3 = countEl.textContent.trim() === '2';
-          }
-          results.push({
-            label: problem.testLabels[2],
-            passed: t3,
-            detail: t3
-              ? '#count updated to "2" after 2 clicks.'
-              : `Expected #count to be "2" after 2 clicks, got "${countEl ? countEl.textContent.trim() : ''}".`,
-          });
+          results.push(
+            { label: problem.testLabels[0], passed: t1, detail: t1 ? 'Found #status and #goBtn.' : 'Missing #status or #goBtn in index.html.' },
+            { label: problem.testLabels[1], passed: t2, detail: t2 ? '#goBtn background is #8fa895.' : 'Set background-color: #8fa895; on #goBtn in style.css.' },
+            { label: problem.testLabels[2], passed: t3, detail: t3 ? '#status updated to "Active!" on click.' : 'Clicking #goBtn must set #status textContent to "Active!".' }
+          );
         }
 
         iframe.remove();
@@ -564,19 +599,19 @@ function shuffleArray(arr) {
   return copy;
 }
 
-function getShuffledQuestions(node) {
-  if (!shuffledAssessments.has(node.id)) {
-    shuffledAssessments.set(node.id, {
-      mcq: shuffleArray(node.assessment.mcq),
-      identification: shuffleArray(node.assessment.identification),
+function getShuffledQuestions(node, levelObj) {
+  const key = `${node.id}:${levelObj.id}`;
+  if (!shuffledAssessments.has(key)) {
+    shuffledAssessments.set(key, {
+      mcq: shuffleArray(levelObj.mcq ?? []),
+      identification: shuffleArray(levelObj.identification ?? []),
     });
   }
-  return shuffledAssessments.get(node.id);
+  return shuffledAssessments.get(key);
 }
 
-function submitQuizSets(node) {
-  const a = node.assessment;
-  const { mcq, identification } = getShuffledQuestions(node);
+function submitQuizSets(node, levelObj) {
+  const { mcq, identification } = getShuffledQuestions(node, levelObj);
   const mcqMap = mcqDrafts.get(node.id) ?? {};
   const identMap = identDrafts.get(node.id) ?? {};
 
@@ -638,9 +673,9 @@ function submitQuizSets(node) {
       .map(
         (m) => `
       <div class="mistake-item">
-        <strong>${m.label}</strong> — ${m.question}
-        <div class="mistake-ans">Your answer: <code>${m.yours}</code> → Correct: <code>${m.correct}</code></div>
-        <div class="mistake-exp">${m.explanation}</div>
+        <strong>${escapeHtml(m.label)}</strong> — ${escapeHtml(m.question)}
+        <div class="mistake-ans">Your answer: <code>${escapeHtml(m.yours)}</code> → Correct: <code>${escapeHtml(m.correct)}</code></div>
+        <div class="mistake-exp">${escapeHtml(m.explanation)}</div>
       </div>
     `
       )
@@ -651,8 +686,37 @@ function submitQuizSets(node) {
   awardXpAndMarkSolved(node, earnedXp, newlySolvedIds, allMastered);
 }
 
+function renderLevelBarHtml(levels) {
+  if (levels.length <= 1) return '';
+  return `
+    <div class="level-bar">
+      ${levels
+        .map((lvl, idx) => {
+          const unlocked = isLevelUnlocked(levels, idx);
+          const pct = getLevelCompletionPct(lvl);
+          return `<button class="level-pill ${idx === activeLevelIndex ? 'active' : ''}" data-lidx="${idx}" ${
+            unlocked ? '' : 'disabled'
+          }>${lvl.label} · ${unlocked ? `${pct}%` : 'Locked'}</button>`;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
+function wireLevelBar(node) {
+  for (const pill of challengeBodyEl.querySelectorAll('.level-pill')) {
+    pill.addEventListener('click', () => {
+      activeLevelIndex = Number(pill.dataset.lidx);
+      currentSetIndex = 0;
+      activeWebProblemIndex = 0;
+      renderDrawer();
+    });
+  }
+}
+
 function renderAssessmentView(node) {
-  const a = node.assessment;
+  const levels = getNodeLevels(node);
+  const a = levels[activeLevelIndex];
   if (!a) return;
 
   const totalSets = getTotalSets(node);
@@ -660,11 +724,13 @@ function renderAssessmentView(node) {
   prevSetBtn.disabled = currentSetIndex === 0;
   nextSetBtn.disabled = currentSetIndex >= totalSets - 1;
 
-  const { mcq, identification } = getShuffledQuestions(node);
+  const { mcq, identification } = getShuffledQuestions(node, a);
+  const levelBarHtml = renderLevelBarHtml(levels);
 
   if (currentSetIndex === 0) {
     const mcqMap = mcqDrafts.get(node.id) ?? {};
     challengeBodyEl.innerHTML = `
+      ${levelBarHtml}
       <div class="set-header">
         <h3>Set 1: Multiple Choice</h3>
         <span class="badge">${mcq.length} Questions</span>
@@ -674,12 +740,12 @@ function renderAssessmentView(node) {
         .map(
           (q, idx) => `
         <div class="question-block">
-          <div class="question-prompt">${idx + 1}. ${q.question} ${state.solvedQuestions[q.id] ? '✓' : ''}</div>
+          <div class="question-prompt">${idx + 1}. ${escapeHtml(q.question)} ${state.solvedQuestions[q.id] ? '✓' : ''}</div>
           <div class="quiz-options">
             ${q.options
               .map(
                 (opt, optIdx) =>
-                  `<button class="quiz-option ${mcqMap[q.id] === optIdx ? 'selected' : ''}" data-qid="${q.id}" data-idx="${optIdx}">${opt}</button>`
+                  `<button class="quiz-option ${mcqMap[q.id] === optIdx ? 'selected' : ''}" data-qid="${q.id}" data-idx="${optIdx}">${escapeHtml(opt)}</button>`
               )
               .join('')}
           </div>
@@ -690,6 +756,7 @@ function renderAssessmentView(node) {
       <button id="go-next-set-btn" class="btn btn-primary">Next: Set 2 (Identification) →</button>
     `;
 
+    wireLevelBar(node);
     for (const btn of challengeBodyEl.querySelectorAll('.quiz-option')) {
       btn.addEventListener('click', () => {
         const cur = mcqDrafts.get(node.id) ?? {};
@@ -710,6 +777,7 @@ function renderAssessmentView(node) {
     const identMap = identDrafts.get(node.id) ?? {};
     const hasSet3 = Boolean(a.webChallenges?.length);
     challengeBodyEl.innerHTML = `
+      ${levelBarHtml}
       <div class="set-header">
         <h3>Set 2: Identification</h3>
         <span class="badge">${identification.length} Questions</span>
@@ -719,8 +787,8 @@ function renderAssessmentView(node) {
         .map(
           (q, idx) => `
         <div class="question-block">
-          <div class="question-prompt">${idx + 1}. ${q.question} ${state.solvedQuestions[q.id] ? '✓' : ''}</div>
-          <input class="ident-input" type="text" data-qid="${q.id}" placeholder="Type one word..." value="${identMap[q.id] ?? ''}" />
+          <div class="question-prompt">${idx + 1}. ${escapeHtml(q.question)} ${state.solvedQuestions[q.id] ? '✓' : ''}</div>
+          <input class="ident-input" type="text" data-qid="${q.id}" placeholder="Type one word..." value="${escapeHtml(identMap[q.id] ?? '')}" />
         </div>
       `
         )
@@ -731,6 +799,7 @@ function renderAssessmentView(node) {
       </div>
     `;
 
+    wireLevelBar(node);
     for (const inp of challengeBodyEl.querySelectorAll('.ident-input')) {
       inp.addEventListener('input', (e) => {
         const cur = identDrafts.get(node.id) ?? {};
@@ -739,7 +808,7 @@ function renderAssessmentView(node) {
       });
     }
 
-    document.getElementById('confirm-quiz-btn').addEventListener('click', () => submitQuizSets(node));
+    document.getElementById('confirm-quiz-btn').addEventListener('click', () => submitQuizSets(node, a));
     document.getElementById('go-set3-btn')?.addEventListener('click', () => {
       currentSetIndex = 2;
       renderDrawer();
@@ -760,6 +829,7 @@ function renderAssessmentView(node) {
 
   challengeBodyEl.innerHTML = `
     <div class="ide-shell">
+      ${levelBarHtml}
       <div class="ide-problem-bar">
         ${problems
           .map(
@@ -780,10 +850,10 @@ function renderAssessmentView(node) {
           <div class="lang-lock-bar">
             <span>Locked: <strong>${problem.lockedLanguage}</strong></span>
           </div>
-          <h3>${problem.title}</h3>
+          <h3>${escapeHtml(problem.title)}</h3>
           <p class="problem-desc">${problem.prompt}</p>
-          <div class="problem-examples"><strong>Expected Output:</strong><br/>${problem.expectedOutput}</div>
-          <div class="muted-small">Folder: <code>/${problem.id}/</code> (saved automatically)</div>
+          <div class="problem-examples"><strong>Expected Output:</strong><br/>${escapeHtml(problem.expectedOutput)}</div>
+          <div class="muted-small">Folder: <code>/${escapeHtml(problem.id)}/</code> (saved automatically)</div>
         </div>
 
         <!-- Center Column: Multi-File Code Editor + Dynamic '+' File -->
@@ -792,7 +862,7 @@ function renderAssessmentView(node) {
             ${fileNames
               .map(
                 (fn) =>
-                  `<button class="file-tab ${fn === activeWebFile ? 'active' : ''}" data-file="${fn}">${fn}</button>`
+                  `<button class="file-tab ${fn === activeWebFile ? 'active' : ''}" data-file="${escapeHtml(fn)}">${escapeHtml(fn)}</button>`
               )
               .join('')}
             <button id="add-file-btn" class="add-file-btn" title="Add a new file to this problem folder">+ Add File</button>
@@ -805,7 +875,7 @@ function renderAssessmentView(node) {
                 </div>`
               : ''
           }
-          <textarea id="web-code-editor" class="code-editor" spellcheck="false">${files[activeWebFile]}</textarea>
+          <textarea id="web-code-editor" class="code-editor" spellcheck="false">${escapeHtml(files[activeWebFile])}</textarea>
         </div>
 
         <!-- Right Column: Test Cases, Preview & Run Button -->
@@ -817,8 +887,8 @@ function renderAssessmentView(node) {
                 `<div class="test-case-card ${
                   r.passed === true ? 'pass' : r.passed === false ? 'fail' : ''
                 }">
-                  <strong>${r.passed === true ? 'PASS' : r.passed === false ? 'FAIL' : 'PENDING'}</strong> · ${r.label}
-                  <div class="muted-small">${r.detail}</div>
+                  <strong>${r.passed === true ? 'PASS' : r.passed === false ? 'FAIL' : 'PENDING'}</strong> · ${escapeHtml(r.label)}
+                  <div class="muted-small">${escapeHtml(r.detail)}</div>
                 </div>`
             )
             .join('')}
@@ -829,6 +899,7 @@ function renderAssessmentView(node) {
     </div>
   `;
 
+  wireLevelBar(node);
   for (const pBtn of challengeBodyEl.querySelectorAll('.ide-problem-bar .tab-btn')) {
     pBtn.addEventListener('click', () => {
       activeWebProblemIndex = Number(pBtn.dataset.pidx);
@@ -917,7 +988,7 @@ function renderAssessmentView(node) {
       resultsXpLineEl.textContent = 'Check the failing test details below (no spoilers) and try again!';
       resultsMistakesEl.innerHTML = failed
         .map(
-          (f) => `<div class="mistake-item"><strong>${f.label}</strong><div class="mistake-exp">${f.detail}</div></div>`
+          (f) => `<div class="mistake-item"><strong>${escapeHtml(f.label)}</strong><div class="mistake-exp">${escapeHtml(f.detail)}</div></div>`
         )
         .join('');
       resultsModal.classList.remove('hidden');
@@ -1097,6 +1168,7 @@ async function initApp() {
         const target = nodeMap.get(nodeId);
         if (!target) continue;
         if (content.lecturePages) target.lecturePages = content.lecturePages;
+        if (content.levels) target.levels = content.levels;
         if (content.assessment) target.assessment = content.assessment;
       }
     }

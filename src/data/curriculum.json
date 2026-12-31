@@ -109,139 +109,292 @@
   "core_web": {
     "lecturePages": [
       {
-        "title": "Page 1: index.html — Giving Elements Names (id & class)",
-        "html": "<h3>Page 1: <code>index.html</code> — Building &amp; Naming Elements</h3><p>Every web project starts with a main HTML file usually named <code>index.html</code>. Inside it, you write <strong>tags</strong> like <code>&lt;p&gt;</code> (paragraph), <code>&lt;button&gt;</code> (clickable button), and <code>&lt;div&gt;</code> (a container box).</p><p>To style or control a specific element later in CSS or JavaScript, you give it a name using an <strong>attribute</strong>:</p><ul><li><code>id=\"status\"</code> — a <strong>unique</strong> name for one single element: <code>&lt;p id=\"status\"&gt;Waiting&lt;/p&gt;</code>.</li><li><code>class=\"profile-card\"</code> — a <strong>reusable</strong> group name you can put on multiple elements: <code>&lt;div class=\"profile-card\"&gt;...&lt;/div&gt;</code>.</li></ul><div class=\"lecture-callout\"><strong>Remember:</strong> <code>id</code> is for one unique element; <code>class</code> is for reusable groups.</div>"
+        "title": "1. First, what is HTML?",
+        "html": "<h3>1. First, What Is HTML?</h3><p>Imagine you're building a house. Before you can paint the walls, install windows, or decorate the rooms, you need to build the actual structure of the house. Websites work in a similar way.</p><p>A website has three important technologies:</p><ul><li><strong>HTML</strong> – Creates the structure and content of a website.</li><li><strong>CSS</strong> – Controls how the website looks, such as colors, sizes, spacing, and positioning.</li><li><strong>JavaScript</strong> – Makes the website interactive and capable of responding to user actions.</li></ul><table class=\"lec-table\"><tr><th>Technology</th><th>Real-world comparison</th></tr><tr><td>HTML</td><td>The structure of a house</td></tr><tr><td>CSS</td><td>Paint, decorations, and interior design</td></tr><tr><td>JavaScript</td><td>Electricity, switches, and automated systems</td></tr></table><p><strong>Important:</strong> HTML does not normally handle visual design or complicated interactions. Its primary responsibility is to describe the content and structure of the page.</p>"
       },
       {
-        "title": "Page 2: style.css — Targeting #id and .class",
-        "html": "<h3>Page 2: <code>style.css</code> — Styling With # and .</h3><p>Your <code>style.css</code> file controls colors, spacing, and borders. To tell CSS <em>which</em> HTML element to style, you use a symbol:</p><ul><li><strong>Targeting an <code>id</code>:</strong> Put a <strong>hash (<code>#</code>)</strong> in front of the id name.<br/>Example:<br/><code>#goBtn { background-color: #8fa895; padding: 10px; }</code></li><li><strong>Targeting a <code>class</code>:</strong> Put a <strong>dot (<code>.</code>)</strong> in front of the class name.<br/>Example:<br/><code>.profile-card { padding: 16px; border: 1px solid #ccc; }</code></li></ul><p>Here, <code>background-color</code> sets the fill color, and <code>padding</code> adds breathing room inside the box.</p>"
+        "title": "2. What exactly is an HTML element?",
+        "html": "<h3>2. What Exactly Is an HTML Element?</h3><p>An HTML element is one of the building blocks of a webpage. For example:</p><pre class=\"lec-code\">&lt;p&gt;Hello, welcome to my website!&lt;/p&gt;</pre><ul><li><code>&lt;p&gt;</code> – The <strong>opening tag</strong>. Tells the browser a paragraph begins here.</li><li><code>Hello, welcome to my website!</code> – The actual content.</li><li><code>&lt;/p&gt;</code> – The <strong>closing tag</strong>. Tells the browser the paragraph ends here.</li></ul><p>Other common HTML elements:</p><ul><li><strong>Heading:</strong> <code>&lt;h1&gt;My First Website&lt;/h1&gt;</code> (main heading)</li><li><strong>Paragraph:</strong> <code>&lt;p&gt;This is my first paragraph.&lt;/p&gt;</code></li><li><strong>Button:</strong> <code>&lt;button&gt;Click Me&lt;/button&gt;</code></li><li><strong>Division (div):</strong> <code>&lt;div&gt;This is a container.&lt;/div&gt;</code> — think of a <code>div</code> as a box that groups related elements together (like a person's name, description, and button inside one profile box).</li></ul>"
       },
       {
-        "title": "Page 3: script.js — Finding Elements & Handling Clicks",
-        "html": "<h3>Page 3: <code>script.js</code> — Making Buttons Work</h3><p>In <code>script.js</code>, the global <code>document</code> object represents your entire loaded webpage. Here is the exact 3-step recipe to make a button interactive:</p><ol><li><strong>Find the elements:</strong><br/><code>const btn = document.getElementById('goBtn');</code><br/><code>const statusEl = document.getElementById('status');</code></li><li><strong>Listen for a click:</strong><br/><code>btn.addEventListener('click', () =&gt; { ... });</code></li><li><strong>Update the text inside:</strong><br/><code>statusEl.textContent = 'Active!';</code></li></ol><p><strong>Counting clicks?</strong> Keep a variable like <code>let total = 0;</code> outside the listener, and inside the click listener write:<br/><code>total = total + 1;</code><br/><code>countEl.textContent = total;</code></p><div class=\"lecture-callout\"><strong>How files save in this app:</strong> Your browser saves each problem's virtual folder (<code>index.html</code>, <code>style.css</code>, <code>script.js</code>) locally in your browser's <code>localStorage</code> on your laptop—nothing is written to random disk folders, and your code stays saved when you switch problems!</div>"
+        "title": "3. What is an HTML attribute?",
+        "html": "<h3>3. What Is an HTML Attribute?</h3><p>An attribute provides additional information about an HTML element. Suppose we have:</p><pre class=\"lec-code\">&lt;p id=\"welcome\"&gt;Hello!&lt;/p&gt;</pre><p>Notice the additional part: <code>id=\"welcome\"</code>. This is an attribute:</p><ul><li><code>id</code> – The name of the attribute.</li><li><code>welcome</code> – The value assigned to that attribute.</li></ul><p>Think of attributes as additional labels or instructions attached to HTML elements. Common attributes include <code>src</code> (image location), <code>href</code> (link destination), <code>alt</code> (image description), <code>id</code> (unique identifier), and <code>class</code> (reusable group).</p>"
+      },
+      {
+        "title": "4. Understanding ID (Unique Name)",
+        "html": "<h3>4. Understanding ID: Giving an Element a Unique Name</h3><p>Imagine you're inside a classroom with 30 students, and each student has a unique student ID number. Even if two students share a name, their ID identifies them individually.</p><pre class=\"lec-code\">&lt;p id=\"status\"&gt;Waiting...&lt;/p&gt;</pre><p>JavaScript can locate this exact element using:</p><pre class=\"lec-code\">document.getElementById(\"status\")</pre><ul><li><code>document</code> – Refers to the current webpage.</li><li><code>getElementById()</code> – Searches for an element using its ID.</li></ul><p>CSS can also target an ID using the <strong>hash (<code>#</code>)</strong> symbol:</p><pre class=\"lec-code\">#status { color: green; }</pre><p><strong>Rule:</strong> An ID should be unique within the same HTML document—never give two elements the same ID.</p>"
+      },
+      {
+        "title": "5. Understanding CLASS (Reusable Group)",
+        "html": "<h3>5. Understanding CLASS: Giving Elements a Reusable Group Name</h3><p>Suppose you're building 10 profile cards that should share the same background color, border, and spacing. Instead of writing 10 separate IDs, assign them all the same <code>class</code>:</p><pre class=\"lec-code\">&lt;div class=\"profile-card\"&gt;John&lt;/div&gt;\n&lt;div class=\"profile-card\"&gt;Maria&lt;/div&gt;</pre><p>In CSS, target a class using a <strong>period (<code>.</code>)</strong>:</p><pre class=\"lec-code\">.profile-card { background-color: lightblue; }</pre><p><strong>Can one element have multiple classes?</strong> Yes! Write them separated by a space: <code>&lt;div class=\"profile-card featured\"&gt;John&lt;/div&gt;</code>.</p>"
+      },
+      {
+        "title": "6. ID vs CLASS: The Actual Difference",
+        "html": "<h3>6. ID vs CLASS: Putting It Together</h3><table class=\"lec-table\"><tr><th>ID</th><th>Class</th></tr><tr><td>Identifies one particular element</td><td>Groups elements together</td></tr><tr><td>Should be unique per page</td><td>Can be reused</td></tr><tr><td>CSS uses <code>#</code></td><td>CSS uses <code>.</code></td></tr><tr><td>JS uses <code>getElementById()</code></td><td>JS uses <code>getElementsByClassName()</code></td></tr></table><div class=\"lecture-callout\"><strong>Remember:</strong> IDs and classes don't automatically style or animate anything—they simply give CSS and JavaScript a way to find and target elements.</div>"
+      },
+      {
+        "title": "7. Let's See Everything Working Together",
+        "html": "<h3>7. Complete Webpage Boilerplate</h3><p>Every real HTML file starts with <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> (page title &amp; metadata), and <code>&lt;body&gt;</code> (visible content):</p><pre class=\"lec-code\">&lt;!DOCTYPE html&gt;\n&lt;html&gt;\n&lt;head&gt;\n  &lt;title&gt;My First Website&lt;/title&gt;\n  &lt;style&gt;\n    #page-title { color: blue; }\n    .profile-card { background-color: lightgray; padding: 15px; }\n  &lt;/style&gt;\n&lt;/head&gt;\n&lt;body&gt;\n  &lt;h1 id=\"page-title\"&gt;Welcome!&lt;/h1&gt;\n  &lt;div class=\"profile-card\"&gt;\n    &lt;h2&gt;John&lt;/h2&gt;\n    &lt;p&gt;IT Student&lt;/p&gt;\n  &lt;/div&gt;\n  &lt;button id=\"goBtn\"&gt;Click Me&lt;/button&gt;\n  &lt;script&gt;\n    document.getElementById(\"goBtn\").addEventListener(\"click\", () =&gt; {\n      document.getElementById(\"page-title\").textContent = \"Hello, Developer!\";\n    });\n  &lt;/script&gt;\n&lt;/body&gt;\n&lt;/html&gt;</pre>"
+      },
+      {
+        "title": "8. Important Things to Remember",
+        "html": "<h3>8. Recap Before Your Assessment</h3><ol><li><strong>HTML</strong> handles structure &amp; content (<code>&lt;head&gt;</code>, <code>&lt;body&gt;</code>, <code>&lt;h1&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;button&gt;</code>, <code>&lt;div&gt;</code>).</li><li><strong>Attributes</strong> add extra info (<code>id</code>, <code>class</code>, <code>src</code>, <code>href</code>, <code>alt</code>).</li><li><strong>ID</strong> is unique (<code>#</code> in CSS, <code>getElementById()</code> in JS).</li><li><strong>Class</strong> is reusable (<code>.</code> in CSS, can have multiple space-separated classes).</li></ol><div class=\"lecture-callout\"><strong>Assessment Levels:</strong> Start with <strong>Level 1 (HTML Only)</strong>. Completing Level 1 to 100% unlocks <strong>Level 2 (HTML + CSS)</strong>, and Level 2 unlocks <strong>Level 3 (HTML + CSS + JS)</strong>!</div>"
       }
     ],
-    "assessment": {
-      "xpReward": 130,
-      "mcq": [
-        {
-          "id": "cw-m1",
-          "question": "In style.css, how do you target an element that has id=\"msg\" in your HTML?",
-          "options": [".msg", "#msg", "@msg", "$msg"],
-          "correctIndex": 1,
-          "explanation": "A hash (#) targets an id (#msg), while a dot (.) targets a class."
-        },
-        {
-          "id": "cw-m2",
-          "question": "Which JavaScript method finds <button id=\"btn\"> from index.html?",
-          "options": [
-            "document.getElementById(\"btn\")",
-            "css.find(\"#btn\")",
-            "html.grab(\"btn\")",
-            "window.button(\"btn\")"
-          ],
-          "correctIndex": 0,
-          "explanation": "document.getElementById(\"btn\") returns the element with id=\"btn\"."
-        },
-        {
-          "id": "cw-m3",
-          "question": "How do you make a button run code when someone clicks it?",
-          "options": [
-            "btn.onHover = ...",
-            "btn.addEventListener(\"click\", () => { ... })",
-            "btn.css(\"click\")",
-            "html.click(btn)"
-          ],
-          "correctIndex": 1,
-          "explanation": "addEventListener(\"click\", fn) runs fn every time the user clicks that element."
-        },
-        {
-          "id": "cw-m4",
-          "question": "Which property safely changes the plain text inside <p id=\"msg\">?",
-          "options": ["msg.textContent = \"Done!\"", "msg.fontColor = \"Done!\"", "msg.src = \"Done!\"", "msg.href = \"Done!\""],
-          "correctIndex": 0,
-          "explanation": "textContent updates the text inside an element cleanly."
-        },
-        {
-          "id": "cw-m5",
-          "question": "In style.css, which symbol targets a reusable class like class=\"profile-card\"?",
-          "options": ["#profile-card", ".profile-card", "*profile-card", "&profile-card"],
-          "correctIndex": 1,
-          "explanation": "A dot (.) targets a CSS class name."
-        }
-      ],
-      "identificationDirection": "Answer with ONE word only (no dots, hashes, or special characters). Case-insensitive.",
-      "identification": [
-        {
-          "id": "cw-i1",
-          "question": "What is the standard filename (without .html) for the main HTML page of a website?",
-          "acceptedAnswers": ["index", "indexhtml"],
-          "explanation": "index.html (index) is the standard main HTML file."
-        },
-        {
-          "id": "cw-i2",
-          "question": "Which event name do you pass to addEventListener when waiting for a mouse tap or press?",
-          "acceptedAnswers": ["click"],
-          "explanation": "The \"click\" event fires when an element is clicked."
-        },
-        {
-          "id": "cw-i3",
-          "question": "Which HTML attribute gives an element a unique name so getElementById can find it?",
-          "acceptedAnswers": ["id"],
-          "explanation": "The id attribute uniquely identifies an element on the page."
-        },
-        {
-          "id": "cw-i4",
-          "question": "Which JavaScript object represents the entire loaded webpage so you can search for elements?",
-          "acceptedAnswers": ["document"],
-          "explanation": "The global document object represents the HTML page."
-        },
-        {
-          "id": "cw-i5",
-          "question": "Which CSS property adds breathing room (inner spacing) inside an element like .profile-card?",
-          "acceptedAnswers": ["padding"],
-          "explanation": "padding creates inner space between content and border."
-        }
-      ],
-      "webChallenges": [
-        {
-          "id": "cw-prob-1",
-          "lockedLanguage": "HTML + CSS + JavaScript (3-File Web Project)",
-          "title": "Problem 1: Interactive Status Button",
-          "xpReward": 40,
-          "prompt": "Follow these 2 steps using what you learned in Pages 2 & 3 of the Lecture:<br/>1. Open <code>style.css</code> and add <code>background-color: #8fa895;</code> inside <code>#goBtn { ... }</code>.<br/>2. Open <code>script.js</code> and add a click listener:<br/><code>btn.addEventListener('click', () =&gt; { statusEl.textContent = 'Active!'; });</code>",
-          "expectedOutput": "Clicking the sage-green \"Activate\" button updates the paragraph text from \"Waiting\" to \"Active!\".",
-          "files": {
-            "index.html": "<div class=\"box\">\n  <p id=\"status\">Waiting</p>\n  <button id=\"goBtn\">Activate</button>\n</div>",
-            "style.css": ".box {\n  font-family: sans-serif;\n  padding: 16px;\n}\n\n#goBtn {\n  padding: 8px 14px;\n  cursor: pointer;\n}",
-            "script.js": "const btn = document.getElementById('goBtn');\nconst statusEl = document.getElementById('status');\n\n// Step 2: Add btn.addEventListener('click', ...) below\n"
+    "levels": [
+      {
+        "id": "level1",
+        "label": "Level 1: HTML Structure",
+        "mcq": [
+          {
+            "id": "cw1-m1",
+            "question": "Which part of an HTML file holds visible elements like headings, paragraphs, and buttons?",
+            "options": ["<head>", "<body>", "<title>", "<style>"],
+            "correctIndex": 1,
+            "explanation": "The <body> tag contains all visible content shown on the webpage."
           },
-          "testLabels": [
-            "Test #1: #status and #goBtn exist in index.html",
-            "Test #2: #goBtn has a custom background-color in style.css",
-            "Test #3: Clicking #goBtn updates #status to \"Active!\""
-          ]
-        },
-        {
-          "id": "cw-prob-2",
-          "lockedLanguage": "HTML + CSS + JavaScript (3-File Web Project)",
-          "title": "Problem 2: Click Counter Card",
-          "xpReward": 45,
-          "prompt": "Follow these 2 steps using Pages 2 & 3 of the Lecture:<br/>1. Open <code>style.css</code> and add <code>padding: 16px;</code> inside <code>.profile-card { ... }</code>.<br/>2. Open <code>script.js</code> and add a click listener on <code>incBtn</code> that runs <code>total = total + 1; countEl.textContent = total;</code>.",
-          "expectedOutput": "Clicking \"+1\" twice updates the counter text from \"0\" to \"2\".",
-          "files": {
-            "index.html": "<div class=\"profile-card\">\n  <p>Clicks: <span id=\"count\">0</span></p>\n  <button id=\"incBtn\">+1</button>\n</div>",
-            "style.css": ".profile-card {\n  font-family: sans-serif;\n  border: 1px solid #ccc;\n}",
-            "script.js": "let total = 0;\nconst countEl = document.getElementById('count');\nconst incBtn = document.getElementById('incBtn');\n\n// Step 2: Add incBtn.addEventListener('click', ...) below\n"
+          {
+            "id": "cw1-m2",
+            "question": "Which tag acts as a general-purpose box to group related elements like a name, bio, and button?",
+            "options": ["<div>", "<p>", "<h1>", "<title>"],
+            "correctIndex": 0,
+            "explanation": "A <div> (division) is a container used to group related elements together."
           },
-          "testLabels": [
-            "Test #1: .profile-card, #count, and #incBtn exist in index.html",
-            "Test #2: .profile-card has padding > 0px in style.css",
-            "Test #3: Clicking #incBtn twice updates #count to \"2\""
-          ]
-        }
-      ]
-    }
+          {
+            "id": "cw1-m3",
+            "question": "In <p id=\"welcome\">Hello!</p>, what is id=\"welcome\" called?",
+            "options": ["A closing tag", "An attribute", "A CSS rule", "A JavaScript method"],
+            "correctIndex": 1,
+            "explanation": "Attributes attach extra information (like id or class) to an HTML element."
+          },
+          {
+            "id": "cw1-m4",
+            "question": "Which rule is true about the id attribute?",
+            "options": [
+              "You can reuse the same id on 20 cards",
+              "An id should be unique within the same HTML document",
+              "An id automatically turns text green",
+              "An id replaces the <body> tag"
+            ],
+            "correctIndex": 1,
+            "explanation": "Like a student ID number, each id should uniquely identify one element per page."
+          },
+          {
+            "id": "cw1-m5",
+            "question": "How do you assign two classes (profile-card and featured) to one <div>?",
+            "options": [
+              "class=\"profile-card, featured\"",
+              "class=\"profile-card featured\"",
+              "id=\"profile-card\" class=\"featured\"",
+              "class=\"profile-card + featured\""
+            ],
+            "correctIndex": 1,
+            "explanation": "Multiple classes on one element are separated by a space inside the class attribute."
+          }
+        ],
+        "identificationDirection": "Answer with ONE word only (no < >, #, or special characters). Case-insensitive.",
+        "identification": [
+          {
+            "id": "cw1-i1",
+            "question": "Which HTML tag creates the main heading of a webpage?",
+            "acceptedAnswers": ["h1"],
+            "explanation": "<h1> creates the main heading."
+          },
+          {
+            "id": "cw1-i2",
+            "question": "Which HTML attribute groups multiple elements together so they can share the same styling?",
+            "acceptedAnswers": ["class"],
+            "explanation": "The class attribute assigns elements to a reusable group."
+          },
+          {
+            "id": "cw1-i3",
+            "question": "Which HTML tag inside <head> sets the name shown on the browser tab?",
+            "acceptedAnswers": ["title"],
+            "explanation": "The <title> tag sets the browser tab title."
+          },
+          {
+            "id": "cw1-i4",
+            "question": "Which HTML attribute provides alternative text for an image?",
+            "acceptedAnswers": ["alt"],
+            "explanation": "The alt attribute provides alternative text for images."
+          },
+          {
+            "id": "cw1-i5",
+            "question": "Which HTML tag creates a clickable button?",
+            "acceptedAnswers": ["button"],
+            "explanation": "<button> creates a clickable button."
+          }
+        ],
+        "webChallenges": [
+          {
+            "id": "cw1-prob-1",
+            "lockedLanguage": "HTML Only (Level 1 — Structure & Boilerplate)",
+            "title": "Problem 1: My First Webpage Boilerplate",
+            "xpReward": 40,
+            "prompt": "Using Lesson 1 (Pages 2 & 7), complete <code>index.html</code> with a proper HTML boilerplate:<br/>1. Keep <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> (with a <code>&lt;title&gt;</code>), and <code>&lt;body&gt;</code>.<br/>2. Inside <code>&lt;body&gt;</code>, add an <code>&lt;h1&gt;</code> heading saying <code>Welcome!</code> and a <code>&lt;p&gt;</code> paragraph saying <code>This is my first website.</code>",
+            "expectedOutput": "A valid HTML document with a <title>, an <h1> reading \"Welcome!\", and a <p> reading \"This is my first website.\".",
+            "files": {
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>My First Website</title>\n</head>\n<body>\n  <!-- Add your <h1> and <p> tags below -->\n  \n</body>\n</html>"
+            },
+            "testLabels": [
+              "Test #1: <head> and <title> exist in index.html",
+              "Test #2: <h1> inside <body> reads \"Welcome!\"",
+              "Test #3: <p> inside <body> reads \"This is my first website.\""
+            ]
+          },
+          {
+            "id": "cw1-prob-2",
+            "lockedLanguage": "HTML Only (Level 1 — Containers, ID & Class)",
+            "title": "Problem 2: Profile Card With ID & Class",
+            "xpReward": 45,
+            "prompt": "Building on Problem 1's tags, now add containers, <code>id</code>, and <code>class</code>:<br/>1. Inside <code>&lt;body&gt;</code>, add <code>&lt;h1 id=\"page-title\"&gt;Student Profile&lt;/h1&gt;</code>.<br/>2. Add a <code>&lt;div class=\"profile-card\"&gt;</code> container holding an <code>&lt;h2&gt;</code> (any name), a <code>&lt;p&gt;</code> (any bio), and a <code>&lt;button&gt;View Profile&lt;/button&gt;</code>.",
+            "expectedOutput": "An <h1 id=\"page-title\"> plus a <div class=\"profile-card\"> box containing an <h2>, <p>, and <button>.",
+            "files": {
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Student Profile</title>\n</head>\n<body>\n  <!-- Add #page-title and .profile-card below -->\n  \n</body>\n</html>"
+            },
+            "testLabels": [
+              "Test #1: <h1 id=\"page-title\"> exists inside <body>",
+              "Test #2: <div class=\"profile-card\"> exists",
+              "Test #3: .profile-card contains <h2>, <p>, and <button>"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "level2",
+        "label": "Level 2: HTML + CSS Styling",
+        "mcq": [
+          {
+            "id": "cw2-m1",
+            "question": "In style.css, which symbol must come before an ID name like page-title?",
+            "options": [".", "#", "$", "@"],
+            "correctIndex": 1,
+            "explanation": "CSS uses # to target an id (#page-title)."
+          },
+          {
+            "id": "cw2-m2",
+            "question": "In style.css, how do you target all elements with class=\"profile-card\"?",
+            "options": ["#profile-card", ".profile-card", "profile-card", "@profile-card"],
+            "correctIndex": 1,
+            "explanation": "CSS uses a period (.) to target a class (.profile-card)."
+          },
+          {
+            "id": "cw2-m3",
+            "question": "Which CSS property changes the fill color behind an element's content?",
+            "options": ["color", "background-color", "font-size", "padding"],
+            "correctIndex": 1,
+            "explanation": "background-color sets the background fill, while color sets text color."
+          }
+        ],
+        "identificationDirection": "Answer with ONE word only (no colons or special characters). Case-insensitive.",
+        "identification": [
+          {
+            "id": "cw2-i1",
+            "question": "Which CSS property sets the text color of a heading?",
+            "acceptedAnswers": ["color"],
+            "explanation": "The color property changes text color."
+          },
+          {
+            "id": "cw2-i2",
+            "question": "Which CSS property adds inner spacing between content and the border?",
+            "acceptedAnswers": ["padding"],
+            "explanation": "padding adds inner space inside an element."
+          },
+          {
+            "id": "cw2-i3",
+            "question": "Which CSS property adds outer spacing outside an element's border?",
+            "acceptedAnswers": ["margin"],
+            "explanation": "margin creates outer space around an element."
+          }
+        ],
+        "webChallenges": [
+          {
+            "id": "cw2-prob-1",
+            "lockedLanguage": "HTML + CSS (Level 2 — Colors & Cards)",
+            "title": "Problem 1: Sage & Charcoal Profile Card",
+            "xpReward": 55,
+            "prompt": "Connect <code>index.html</code> and <code>style.css</code> using exact hex colors:<br/>1. In <code>style.css</code>, target <code>#page-title</code> and set <code>color: #8fa895;</code>.<br/>2. Target <code>.profile-card</code> and set <code>background-color: #232826;</code>, <code>color: #e7ede9;</code>, and <code>padding: 16px;</code>.",
+            "expectedOutput": "A sage-green (#8fa895) heading above a charcoal (#232826) profile card with 16px inner padding.",
+            "files": {
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Styled Profile</title>\n</head>\n<body>\n  <h1 id=\"page-title\">Welcome!</h1>\n  <div class=\"profile-card\">\n    <h2>Maria</h2>\n    <p>IT Student</p>\n  </div>\n</body>\n</html>",
+              "style.css": "/* Style #page-title and .profile-card below */\n"
+            },
+            "testLabels": [
+              "Test #1: #page-title text color is #8fa895",
+              "Test #2: .profile-card background-color is #232826",
+              "Test #3: .profile-card has padding >= 16px"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "level3",
+        "label": "Level 3: HTML + CSS + JS",
+        "mcq": [
+          {
+            "id": "cw3-m1",
+            "question": "Which JavaScript method finds an HTML element using its unique id?",
+            "options": [
+              "document.getElementById()",
+              "document.getElementsByClassName()",
+              "css.selectId()",
+              "window.findTag()"
+            ],
+            "correctIndex": 0,
+            "explanation": "document.getElementById() locates the element with that exact ID."
+          },
+          {
+            "id": "cw3-m2",
+            "question": "Which property updates the plain text inside a paragraph element?",
+            "options": ["textContent", "backgroundColor", "href", "src"],
+            "correctIndex": 0,
+            "explanation": "element.textContent changes the text inside an element."
+          },
+          {
+            "id": "cw3-m3",
+            "question": "Which method attaches a click handler to a button element?",
+            "options": ["addEventListener(\"click\", fn)", "setColor(\"click\")", "getElementById(\"click\")", "onPaint(fn)"],
+            "correctIndex": 0,
+            "explanation": "addEventListener(\"click\", fn) runs fn when the user clicks the button."
+          }
+        ],
+        "identificationDirection": "Answer with ONE word only (no parentheses or dots). Case-insensitive.",
+        "identification": [
+          {
+            "id": "cw3-i1",
+            "question": "Which global JavaScript object represents the current webpage?",
+            "acceptedAnswers": ["document"],
+            "explanation": "The document object represents the loaded webpage."
+          },
+          {
+            "id": "cw3-i2",
+            "question": "Which event name fires when a user clicks a button?",
+            "acceptedAnswers": ["click"],
+            "explanation": "The click event fires on button press."
+          }
+        ],
+        "webChallenges": [
+          {
+            "id": "cw3-prob-1",
+            "lockedLanguage": "HTML + CSS + JavaScript (Level 3 — Full Trio)",
+            "title": "Problem 1: Interactive Status Button",
+            "xpReward": 70,
+            "prompt": "Connect all 3 files:<br/>1. In <code>style.css</code>, give <code>#goBtn</code> <code>background-color: #8fa895;</code>.<br/>2. In <code>script.js</code>, add a click listener on <code>btn</code> that sets <code>statusEl.textContent = 'Active!';</code>.",
+            "expectedOutput": "Clicking the sage-green (#8fa895) \"Activate\" button changes \"Waiting\" to \"Active!\".",
+            "files": {
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Status Button</title>\n</head>\n<body>\n  <div class=\"box\">\n    <p id=\"status\">Waiting</p>\n    <button id=\"goBtn\">Activate</button>\n  </div>\n</body>\n</html>",
+              "style.css": ".box {\n  font-family: sans-serif;\n  padding: 16px;\n}\n\n#goBtn {\n  padding: 8px 14px;\n  cursor: pointer;\n}",
+              "script.js": "const btn = document.getElementById('goBtn');\nconst statusEl = document.getElementById('status');\n\n// Add click listener below\n"
+            },
+            "testLabels": [
+              "Test #1: #status and #goBtn exist in index.html",
+              "Test #2: #goBtn background-color is #8fa895",
+              "Test #3: Clicking #goBtn updates #status to \"Active!\""
+            ]
+          }
+        ]
+      }
+    ]
   },
   "web_frameworks": {
     "lecturePages": [
