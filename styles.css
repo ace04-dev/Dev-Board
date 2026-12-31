@@ -175,13 +175,6 @@ body {
 
 #board-svg { width: 100%; height: 100%; display: block; }
 
-#board-camera {
-  transform-origin: center center;
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.board-viewport.dragging #board-camera { transition: none; }
-
 .guide-ring {
   fill: none;
   stroke: rgba(143, 168, 149, 0.11);

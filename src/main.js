@@ -45,6 +45,7 @@ let camStart = { x: 0, y: 0 };
 
 // DOM elements
 const viewportEl = document.getElementById('board-viewport');
+const svgEl = document.getElementById('board-svg');
 const cameraEl = document.getElementById('board-camera');
 const petalsEl = document.getElementById('board-petals');
 const ringsEl = document.getElementById('board-rings');
@@ -83,8 +84,29 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
 }
 
+function clientToSvg(clientX, clientY) {
+  const pt = svgEl.createSVGPoint();
+  pt.x = clientX;
+  pt.y = clientY;
+  const ctm = svgEl.getScreenCTM();
+  return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
+}
+
 function applyCamera() {
-  cameraEl.style.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.scale})`;
+  cameraEl.setAttribute('transform', `translate(${cam.x} ${cam.y}) scale(${cam.scale})`);
+}
+
+function zoomAt(clientX, clientY, factor) {
+  const pt = clientToSvg(clientX, clientY);
+  const prevScale = cam.scale;
+  const nextScale = Math.min(2.8, Math.max(0.45, +(prevScale * factor).toFixed(3)));
+  if (nextScale === prevScale) return;
+
+  const ratio = nextScale / prevScale;
+  cam.x = pt.x - (pt.x - cam.x) * ratio;
+  cam.y = pt.y - (pt.y - cam.y) * ratio;
+  cam.scale = nextScale;
+  applyCamera();
 }
 
 function centerWholeBoard() {
@@ -533,8 +555,10 @@ window.addEventListener('pointermove', (e) => {
     viewportEl.classList.add('dragging');
   }
   if (hasDragged) {
-    cam.x = camStart.x + dx;
-    cam.y = camStart.y + dy;
+    const startSvg = clientToSvg(pointerStart.x, pointerStart.y);
+    const curSvg = clientToSvg(e.clientX, e.clientY);
+    cam.x = camStart.x + (curSvg.x - startSvg.x);
+    cam.y = camStart.y + (curSvg.y - startSvg.y);
     applyCamera();
   }
 });
@@ -551,20 +575,19 @@ viewportEl.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.1 : 0.9;
-    cam.scale = Math.min(2.2, Math.max(0.5, +(cam.scale * factor).toFixed(2)));
-    applyCamera();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    zoomAt(e.clientX, e.clientY, factor);
   },
   { passive: false }
 );
 
 document.getElementById('zoom-in-btn').addEventListener('click', () => {
-  cam.scale = Math.min(2.2, +(cam.scale * 1.15).toFixed(2));
-  applyCamera();
+  const rect = viewportEl.getBoundingClientRect();
+  zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.15);
 });
 document.getElementById('zoom-out-btn').addEventListener('click', () => {
-  cam.scale = Math.max(0.5, +(cam.scale * 0.85).toFixed(2));
-  applyCamera();
+  const rect = viewportEl.getBoundingClientRect();
+  zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.85);
 });
 document.getElementById('center-btn').addEventListener('click', centerWholeBoard);
 
