@@ -7,10 +7,6 @@ const TIER_BASE_XP = {
   3: 240,
 };
 
-/**
- * Total cumulative XP required to reach `level`.
- * Level 0 -> 0, Level 1 -> 100, Level 2 -> 283, Level 3 -> 520, Level 5 -> 1118.
- */
 export function xpForLevel(level) {
   if (level <= 0) return 0;
   return Math.round(100 * Math.pow(level, 1.5));
@@ -37,46 +33,51 @@ export function getLevelInfo(totalXp) {
   };
 }
 
-export function calculateProblemXp({ tier, isFirstClear, usedHint }) {
+export function calculateProblemXp({ tier, isFirstClear }) {
   const base = TIER_BASE_XP[tier] ?? 60;
-  const clearMultiplier = isFirstClear ? 1 : 0.15;
-  const hintMultiplier = usedHint ? 0.85 : 1.0;
-  return Math.max(5, Math.round(base * clearMultiplier * hintMultiplier));
+  return isFirstClear ? base : Math.max(10, Math.round(base * 0.15));
 }
 
 export function isNodeUnlocked(node, state, nodeMap) {
-  if (!node.requires) return true;
+  if (!node.requires || node.requires === 'center') return true;
   const parent = nodeMap.get(node.requires);
   if (!parent) return true;
-  const parentXp = state.nodeXp[parent.id] ?? 0;
-  const { level } = getLevelInfo(parentXp);
-  return level >= node.unlockLevel;
+  const parentLevel = getLevelInfo(state.nodeXp[parent.id] ?? 0).level;
+  return parentLevel >= node.unlockLevel;
 }
 
 export function isNodeMastered(nodeId, state) {
-  const xp = state.nodeXp[nodeId] ?? 0;
-  return getLevelInfo(xp).level >= MASTERED_LEVEL;
+  return getLevelInfo(state.nodeXp[nodeId] ?? 0).level >= MASTERED_LEVEL;
 }
 
 export function canUseLearningPoint(nodeId, state) {
   if (state.learningPoints <= 0) return false;
-  const xp = state.nodeXp[nodeId] ?? 0;
-  const { progressPct } = getLevelInfo(xp);
+  const { progressPct } = getLevelInfo(state.nodeXp[nodeId] ?? 0);
   return progressPct >= LP_MIN_PROGRESS_PCT;
 }
 
 export function applyLearningPoint(nodeId, state) {
   if (!canUseLearningPoint(nodeId, state)) return state;
-  const xp = state.nodeXp[nodeId] ?? 0;
-  const { level } = getLevelInfo(xp);
-  const nextLevelXp = xpForLevel(level + 1);
-
+  const { level } = getLevelInfo(state.nodeXp[nodeId] ?? 0);
   return {
     ...state,
     learningPoints: state.learningPoints - 1,
     nodeXp: {
       ...state.nodeXp,
-      [nodeId]: nextLevelXp,
+      [nodeId]: xpForLevel(level + 1),
     },
   };
+}
+
+/**
+ * Albion-inspired Level of Mastery:
+ * Specialization levels grant +2, Mastery/Group levels grant +1.
+ */
+export function calculateTotalMastery(nodes, state) {
+  return nodes.reduce((sum, n) => {
+    if (n.kind === 'center') return sum;
+    const lvl = getLevelInfo(state.nodeXp[n.id] ?? 0).level;
+    const weight = n.kind === 'spec' ? 2 : 1;
+    return sum + lvl * weight;
+  }, 0);
 }

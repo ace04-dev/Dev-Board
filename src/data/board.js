@@ -1,314 +1,294 @@
+// Polar helper: angle in degrees (0 = top, clockwise), radius in SVG units.
+function polar(angleDeg, radius) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return {
+    x: Math.round(Math.cos(rad) * radius),
+    y: Math.round(Math.sin(rad) * radius),
+  };
+}
+
+function node(id, title, shortLabel, angleDeg, radius, opts = {}) {
+  const pos = radius === 0 ? { x: 0, y: 0 } : polar(angleDeg, radius);
+  return {
+    id,
+    title,
+    shortLabel,
+    x: pos.x,
+    y: pos.y,
+    requires: opts.requires ?? 'center',
+    unlockLevel: opts.unlockLevel ?? 0,
+    kind: opts.kind ?? 'spec', // 'center' | 'class' | 'group' | 'spec'
+    parentMastery: opts.parentMastery ?? null,
+    description: opts.description ?? '',
+    problems: opts.problems ?? [],
+  };
+}
+
 export const BOARD_NODES = [
-  {
-    id: 'variables',
-    title: 'Variables & Types',
-    shortLabel: 'Variables',
-    x: 130,
-    y: 280,
+  // RING 0: Center (Dev IGN + Level of Mastery)
+  node('center', 'Dev Profile', 'Dev IGN', 0, 0, {
     requires: null,
-    unlockLevel: 0,
-    description: 'Core values, numbers, strings, and type conversions.',
+    kind: 'center',
+    description: 'Your Developer Identity & total Level of Mastery across all branches.',
+  }),
+
+  // =========================================================================
+  // 1. WEB DEVELOPMENT (Top-Right, ~30 deg)
+  // =========================================================================
+  node('web_dev', 'Web Development', 'Web Dev', 30, 175, {
+    kind: 'class',
+    description: 'Building interactive websites and web applications.',
+  }),
+  node('core_web', 'Core Web (HTML + CSS + JS)', 'HTML+CSS+JS', 10, 340, {
+    requires: 'web_dev',
+    kind: 'group',
+    description: 'HTML, CSS, and JavaScript unified together to build real web pages.',
     problems: [
       {
-        id: 'var-swap-temp',
-        title: 'Format Player Tag',
+        id: 'web-tag-builder',
+        title: 'Build Semantic Card HTML',
         tier: 1,
-        fnName: 'formatTag',
+        fnName: 'buildCardHtml',
+        refresher: 'Template literals use backticks: `<div class="card"><h2>${title}</h2></div>`.',
         description:
-          'Given a player name (string) and item power (number), return a formatted string like "Hero [1200 IP]". Trim extra spaces around the name.',
-        examples: [
-          'formatTag("  Kael  ", 1200) -> "Kael [1200 IP]"',
-          'formatTag("Lyra", 950) -> "Lyra [950 IP]"',
-        ],
-        hint: 'Use .trim() on the name and a template literal: `${name.trim()} [${ip} IP]`.',
-        starterCode: `function formatTag(name, ip) {\n  // Write your code here\n  \n}`,
+          'Return an HTML string `<article class="card"><h2>TITLE</h2><p>BODY</p></article>` with title and body trimmed.',
+        examples: ['buildCardHtml(" Hello ", "World") -> "<article class=\\"card\\"><h2>Hello</h2><p>World</p></article>"'],
+        starterCode: `function buildCardHtml(title, body) {\n  // Combine HTML structure with trimmed values\n  \n}`,
         tests: [
-          { args: ['  Kael  ', 1200], expected: 'Kael [1200 IP]' },
-          { args: ['Lyra', 950], expected: 'Lyra [950 IP]' },
-          { args: ['  Solo  ', 0], expected: 'Solo [0 IP]' },
+          { args: [' Hello ', 'World'], expected: '<article class="card"><h2>Hello</h2><p>World</p></article>' },
+          { args: ['News', ' Update '], expected: '<article class="card"><h2>News</h2><p>Update</p></article>' },
         ],
       },
       {
-        id: 'var-tax-calc',
-        title: 'Market Tax Net',
-        tier: 2,
-        fnName: 'netSilver',
-        description:
-          'Given a gross sale price and a tax percentage (e.g. 6.5 for 6.5%), return the net amount rounded down to the nearest integer.',
-        examples: [
-          'netSilver(1000, 10) -> 900',
-          'netSilver(1000, 6.5) -> 935',
-        ],
-        hint: 'Multiply price * (1 - taxPercent / 100) and wrap with Math.floor().',
-        starterCode: `function netSilver(price, taxPercent) {\n  // Write your code here\n  \n}`,
+        id: 'web-css-clamp',
+        title: 'Responsive CSS Clamp',
+        tier: 1,
+        fnName: 'cssClamp',
+        refresher: 'Return a CSS string like `clamp(16px, 2vw, 24px)`.',
+        description: 'Given minPx, vw, maxPx numbers, return the valid CSS clamp() string.',
+        examples: ['cssClamp(16, 2, 24) -> "clamp(16px, 2vw, 24px)"'],
+        starterCode: `function cssClamp(minPx, vw, maxPx) {\n  \n}`,
         tests: [
-          { args: [1000, 10], expected: 900 },
-          { args: [1000, 6.5], expected: 935 },
-          { args: [250, 4.5], expected: 238 },
+          { args: [16, 2, 24], expected: 'clamp(16px, 2vw, 24px)' },
+          { args: [12, 1.5, 20], expected: 'clamp(12px, 1.5vw, 20px)' },
+        ],
+      },
+      {
+        id: 'web-dom-toggle',
+        title: 'Toggle Active Class List',
+        tier: 2,
+        fnName: 'toggleClass',
+        refresher: 'Check `arr.includes(cls)`. Use `.filter()` to remove, or `[...arr, cls]` to add.',
+        description:
+          'Given an array of CSS class names and a className, remove it if present or add it if missing, returning a new array.',
+        examples: ['toggleClass(["btn", "active"], "active") -> ["btn"]', 'toggleClass(["btn"], "active") -> ["btn", "active"]'],
+        starterCode: `function toggleClass(classes, target) {\n  \n}`,
+        tests: [
+          { args: [['btn', 'active'], 'active'], expected: ['btn'] },
+          { args: [['btn'], 'active'], expected: ['btn', 'active'] },
         ],
       },
     ],
-  },
-  {
-    id: 'control_flow',
-    title: 'Control Flow & Loops',
-    shortLabel: 'Control Flow',
-    x: 295,
-    y: 280,
-    requires: 'variables',
+  }),
+  node('web_php', 'PHP Web Branch', 'PHP', -14, 495, {
+    requires: 'core_web',
     unlockLevel: 1,
-    description: 'Conditionals, loops, and branching logic.',
+    parentMastery: 'core_web',
+    kind: 'spec',
+    description: 'Server-rendered pages, forms, and classic PHP web apps.',
+  }),
+  node('web_frameworks', 'Web Frameworks', 'Frameworks', 52, 340, {
+    requires: 'web_dev',
+    kind: 'group',
+    description: 'Component-driven UI libraries and typed web tooling.',
+  }),
+  node('fw_ts', 'TypeScript Spec', 'TypeScript', 38, 505, {
+    requires: 'web_frameworks',
+    parentMastery: 'web_frameworks',
+    kind: 'spec',
+    description: 'Type-safe JavaScript for scalable frontends.',
     problems: [
       {
-        id: 'cf-tier-label',
-        title: 'Gear Tier Classifier',
-        tier: 1,
-        fnName: 'classifyTier',
-        description:
-          'Return "Low" if ip < 900, "Mid" if ip is between 900 and 1299 inclusive, and "High" if ip >= 1300.',
-        examples: [
-          'classifyTier(850) -> "Low"',
-          'classifyTier(1100) -> "Mid"',
-          'classifyTier(1300) -> "High"',
-        ],
-        hint: 'Check ip < 900 first, then ip < 1300, else return "High".',
-        starterCode: `function classifyTier(ip) {\n  // Write your code here\n  \n}`,
-        tests: [
-          { args: [850], expected: 'Low' },
-          { args: [900], expected: 'Mid' },
-          { args: [1299], expected: 'Mid' },
-          { args: [1300], expected: 'High' },
-        ],
-      },
-      {
-        id: 'cf-sum-evens',
-        title: 'Sum Even Drops',
+        id: 'ts-safe-user',
+        title: 'Safe Profile Formatter',
         tier: 2,
-        fnName: 'sumEvensUpTo',
-        description:
-          'Given a non-negative integer n, return the sum of all even numbers from 0 up to n (inclusive).',
-        examples: [
-          'sumEvensUpTo(6) -> 12 (2 + 4 + 6)',
-          'sumEvensUpTo(1) -> 0',
-        ],
-        hint: 'Loop i from 0 to n stepping by 2 (or check i % 2 === 0).',
-        starterCode: `function sumEvensUpTo(n) {\n  // Write your code here\n  \n}`,
+        fnName: 'formatProfile',
+        refresher: 'Use nullish coalescing (`value ?? fallback`) to handle null/undefined safely.',
+        description: 'Given `{ name, rank }` where `rank` may be null/undefined, return `"name (Unranked)"` or `"name (rank)"`.',
+        examples: ['formatProfile({ name: "Ace", rank: null }) -> "Ace (Unranked)"'],
+        starterCode: `function formatProfile(user) {\n  \n}`,
         tests: [
-          { args: [6], expected: 12 },
-          { args: [1], expected: 0 },
-          { args: [0], expected: 0 },
-          { args: [10], expected: 30 },
+          { args: [{ name: 'Ace', rank: null }], expected: 'Ace (Unranked)' },
+          { args: [{ name: 'Lyra', rank: 'Gold' }], expected: 'Lyra (Gold)' },
         ],
       },
     ],
-  },
-  {
-    id: 'functions',
-    title: 'Functions & Scope',
-    shortLabel: 'Functions',
-    x: 465,
-    y: 280,
-    requires: 'control_flow',
-    unlockLevel: 1,
-    description: 'Reusable helpers, closures, and clean composition.',
+  }),
+  node('fw_react', 'React Spec', 'React', 56, 520, {
+    requires: 'web_frameworks',
+    parentMastery: 'web_frameworks',
+    kind: 'spec',
+    description: 'Hooks, state updates, and declarative UI.',
     problems: [
       {
-        id: 'fn-clamp',
-        title: 'Clamp Stat Value',
-        tier: 1,
-        fnName: 'clamp',
-        description:
-          'Write clamp(val, min, max) that restricts val to stay within [min, max].',
-        examples: [
-          'clamp(150, 0, 100) -> 100',
-          'clamp(-5, 0, 100) -> 0',
-          'clamp(42, 0, 100) -> 42',
-        ],
-        hint: 'Math.min(max, Math.max(min, val)) handles this in one line.',
-        starterCode: `function clamp(val, min, max) {\n  // Write your code here\n  \n}`,
-        tests: [
-          { args: [150, 0, 100], expected: 100 },
-          { args: [-5, 0, 100], expected: 0 },
-          { args: [42, 0, 100], expected: 42 },
-        ],
-      },
-      {
-        id: 'fn-multiplier',
-        title: 'XP Multiplier Factory',
+        id: 'react-immut-add',
+        title: 'Immutable State Update',
         tier: 2,
-        fnName: 'applyMultiplier',
-        description:
-          'Given baseXp and a boolean hasPremium, return baseXp * 1.5 (rounded down) if hasPremium is true, otherwise return baseXp.',
-        examples: [
-          'applyMultiplier(100, true) -> 150',
-          'applyMultiplier(101, false) -> 101',
-        ],
-        hint: 'Use a ternary or if/else with Math.floor(baseXp * 1.5).',
-        starterCode: `function applyMultiplier(baseXp, hasPremium) {\n  // Write your code here\n  \n}`,
+        fnName: 'addTodoItem',
+        refresher: 'Never mutate React state directly—return a new array `[...items, newItem]`.',
+        description: 'Return a new array with `{ id, text, done: false }` appended without mutating `items`.',
+        examples: ['addTodoItem([], 1, "Study") -> [{ id: 1, text: "Study", done: false }]'],
+        starterCode: `function addTodoItem(items, id, text) {\n  \n}`,
         tests: [
-          { args: [100, true], expected: 150 },
-          { args: [101, true], expected: 151 },
-          { args: [101, false], expected: 101 },
+          { args: [[], 1, 'Study'], expected: [{ id: 1, text: 'Study', done: false }] },
         ],
       },
     ],
-  },
-  {
-    id: 'arrays',
-    title: 'Arrays & Strings',
-    shortLabel: 'Arrays',
-    x: 635,
-    y: 280,
-    requires: 'functions',
-    unlockLevel: 1,
-    description: 'Traversals, two-pointers, filtering, and string manipulation.',
+  }),
+  node('fw_svelte', 'Svelte Spec', 'Svelte', 74, 505, {
+    requires: 'web_frameworks',
+    parentMastery: 'web_frameworks',
+    kind: 'spec',
+    description: 'Lightweight compiled components with minimal runtime.',
+  }),
+
+  // =========================================================================
+  // 2. BACKEND ENGINEERING (Right, ~105 deg)
+  // =========================================================================
+  node('backend', 'Backend Engineering', 'Backend', 105, 175, {
+    kind: 'class',
+    description: 'APIs, business logic, authentication, and server architecture.',
+  }),
+  node('back_langs', 'Backend Languages', 'Languages', 92, 340, {
+    requires: 'backend',
+    kind: 'group',
+    description: 'Server-side languages and runtimes.',
+  }),
+  node('back_python', 'Python Backend', 'Python', 86, 510, {
+    requires: 'back_langs',
+    parentMastery: 'back_langs',
+    kind: 'spec',
+    description: 'Clean backend services with Python & FastAPI.',
+  }),
+  node('back_rust', 'Rust Backend', 'Rust', 104, 520, {
+    requires: 'back_langs',
+    parentMastery: 'back_langs',
+    kind: 'spec',
+    description: 'Memory-safe, blazing-fast servers with Axum/Actix.',
+  }),
+  node('back_apis', 'API & Servers', 'APIs', 124, 340, {
+    requires: 'backend',
+    kind: 'group',
+    description: 'Routing, middleware, validation, and REST design.',
+  }),
+  node('api_fastify', 'Fastify / Node APIs', 'Fastify', 126, 515, {
+    requires: 'back_apis',
+    parentMastery: 'back_apis',
+    kind: 'spec',
+    description: 'High-throughput JSON APIs and schema validation.',
     problems: [
       {
-        id: 'arr-max-profit',
-        title: 'Best Flip Profit',
-        tier: 2,
-        fnName: 'maxProfit',
-        description:
-          'Given an array of daily item prices, return the maximum profit from buying on one day and selling on a later day. Return 0 if no profit is possible.',
-        examples: [
-          'maxProfit([7, 1, 5, 3, 6, 4]) -> 5 (buy at 1, sell at 6)',
-          'maxProfit([7, 6, 4, 3, 1]) -> 0',
-        ],
-        hint: 'Track the lowest price seen so far as you scan left-to-right, and update best profit = Math.max(best, price - minPrice).',
-        starterCode: `function maxProfit(prices) {\n  // Write your code here\n  \n}`,
-        tests: [
-          { args: [[7, 1, 5, 3, 6, 4]], expected: 5 },
-          { args: [[7, 6, 4, 3, 1]], expected: 0 },
-          { args: [[2, 4, 1]], expected: 2 },
-          { args: [[]], expected: 0 },
-        ],
-      },
-      {
-        id: 'arr-palindrome',
-        title: 'Clean Palindrome',
-        tier: 2,
-        fnName: 'isPalindrome',
-        description:
-          'Return true if string s reads the same forward and backward ignoring case and non-alphanumeric characters, else false.',
-        examples: [
-          'isPalindrome("A man, a plan, a canal: Panama") -> true',
-          'isPalindrome("race a car") -> false',
-        ],
-        hint: 'Strip non-alphanumerics with s.toLowerCase().replace(/[^a-z0-9]/g, ""), then compare two pointers from both ends.',
-        starterCode: `function isPalindrome(s) {\n  // Write your code here\n  \n}`,
-        tests: [
-          { args: ['A man, a plan, a canal: Panama'], expected: true },
-          { args: ['race a car'], expected: false },
-          { args: [' '], expected: true },
-        ],
-      },
-      {
-        id: 'arr-dedupe',
-        title: 'Unique Loot List',
+        id: 'api-status-router',
+        title: 'HTTP Status Mapper',
         tier: 1,
-        fnName: 'uniqueInOrder',
-        description:
-          'Given an array of item names, return a new array with duplicates removed while preserving the original first-seen order.',
-        examples: [
-          'uniqueInOrder(["ore", "hide", "ore", "wood"]) -> ["ore", "hide", "wood"]',
-        ],
-        hint: 'Array.from(new Set(items)) preserves insertion order in JavaScript.',
-        starterCode: `function uniqueInOrder(items) {\n  // Write your code here\n  \n}`,
+        fnName: 'httpResponse',
+        refresher: 'Return `{ status, ok: status < 400, message }`.',
+        description: 'Given a status code and message, return `{ status, ok, message }` where `ok` is true if `status >= 200 && status < 400`.',
+        examples: ['httpResponse(200, "OK") -> { status: 200, ok: true, message: "OK" }'],
+        starterCode: `function httpResponse(status, message) {\n  \n}`,
         tests: [
-          { args: [['ore', 'hide', 'ore', 'wood']], expected: ['ore', 'hide', 'wood'] },
-          { args: [[]], expected: [] },
-          { args: [['a', 'a', 'a']], expected: ['a'] },
+          { args: [200, 'OK'], expected: { status: 200, ok: true, message: 'OK' } },
+          { args: [404, 'Not Found'], expected: { status: 404, ok: false, message: 'Not Found' } },
         ],
       },
     ],
-  },
-  {
-    id: 'hashmaps',
-    title: 'Hash Maps & Sets',
-    shortLabel: 'Hash Maps',
-    x: 780,
-    y: 155,
-    requires: 'arrays',
-    unlockLevel: 2,
-    description: 'O(1) lookups, frequency counting, and pairing.',
+  }),
+
+  // =========================================================================
+  // 3. DATA & DATABASES (Bottom-Right, ~165 deg)
+  // =========================================================================
+  node('data_db', 'Data & Databases', 'Data & DB', 165, 175, {
+    kind: 'class',
+    description: 'Storing, querying, and analyzing structured data.',
+  }),
+  node('data_sql', 'SQL & Relational', 'SQL', 155, 345, {
+    requires: 'data_db',
+    kind: 'group',
+    description: 'Tables, joins, indexes, and aggregations.',
+  }),
+  node('data_algo', 'Algorithms & Big-O', 'Algorithms', 180, 345, {
+    requires: 'data_db',
+    kind: 'group',
+    description: 'Searching, sorting, hash maps, and complexity.',
     problems: [
       {
-        id: 'map-two-sum',
-        title: 'Two-Sum Craft',
+        id: 'algo-two-sum',
+        title: 'Two-Sum Lookup',
         tier: 2,
         fnName: 'twoSum',
-        description:
-          'Given an array of numbers and a target sum, return the indices [i, j] (i < j) of the two numbers that add up to target.',
-        examples: [
-          'twoSum([2, 7, 11, 15], 9) -> [0, 1]',
-          'twoSum([3, 2, 4], 6) -> [1, 2]',
-        ],
-        hint: 'Store seen numbers in a Map: value -> index. For each num, check if (target - num) is already in the Map.',
-        starterCode: `function twoSum(nums, target) {\n  // Write your code here\n  \n}`,
+        refresher: 'Use `const seen = new Map();` to store `num -> index` in O(n) time.',
+        description: 'Return `[i, j]` indices of the two numbers in `nums` that add up to `target`.',
+        examples: ['twoSum([2, 7, 11, 15], 9) -> [0, 1]'],
+        starterCode: `function twoSum(nums, target) {\n  \n}`,
         tests: [
           { args: [[2, 7, 11, 15], 9], expected: [0, 1] },
           { args: [[3, 2, 4], 6], expected: [1, 2] },
-          { args: [[3, 3], 6], expected: [0, 1] },
-        ],
-      },
-      {
-        id: 'map-freq',
-        title: 'Most Frequent Drop',
-        tier: 2,
-        fnName: 'mostFrequent',
-        description:
-          'Given a non-empty array of strings, return the string that appears most often. (Assume a unique winner.)',
-        examples: ['mostFrequent(["rune", "soul", "rune", "relic"]) -> "rune"'],
-        hint: 'Count occurrences in a Map or plain object, then track the key with the highest count.',
-        starterCode: `function mostFrequent(items) {\n  // Write your code here\n  \n}`,
-        tests: [
-          { args: [['rune', 'soul', 'rune', 'relic']], expected: 'rune' },
-          { args: [['solo']], expected: 'solo' },
         ],
       },
     ],
-  },
-  {
-    id: 'recursion',
-    title: 'Recursion & Trees',
-    shortLabel: 'Recursion',
-    x: 780,
-    y: 405,
-    requires: 'arrays',
-    unlockLevel: 2,
-    description: 'Base cases, recursive decomposition, and tree depth.',
-    problems: [
-      {
-        id: 'rec-factorial',
-        title: 'Factorial Steps',
-        tier: 1,
-        fnName: 'factorial',
-        description: 'Return n! (n factorial) recursively for n >= 0. Note: 0! = 1.',
-        examples: ['factorial(5) -> 120', 'factorial(0) -> 1'],
-        hint: 'Base case: if (n <= 1) return 1; recursive case: return n * factorial(n - 1);',
-        starterCode: `function factorial(n) {\n  // Write your code here\n  \n}`,
-        tests: [
-          { args: [0], expected: 1 },
-          { args: [1], expected: 1 },
-          { args: [5], expected: 120 },
-        ],
-      },
-      {
-        id: 'rec-flatten',
-        title: 'Flatten Nested Bag',
-        tier: 3,
-        fnName: 'flattenArray',
-        description:
-          'Given an arbitrarily nested array of numbers, return a single flat array of all numbers in order (do not use Array.prototype.flat).',
-        examples: ['flattenArray([1, [2, [3, 4]], 5]) -> [1, 2, 3, 4, 5]'],
-        hint: 'Loop over each item: if Array.isArray(item), recursively spread/concat flattenArray(item); else push item.',
-        starterCode: `function flattenArray(arr) {\n  // Write your code here\n  \n}`,
-        tests: [
-          { args: [[1, [2, [3, 4]], 5]], expected: [1, 2, 3, 4, 5] },
-          { args: [[[], [1]]], expected: [1] },
-          { args: [[]], expected: [] },
-        ],
-      },
-    ],
-  },
+  }),
+
+  // =========================================================================
+  // 4. SYSTEMS & LOW-LEVEL (Bottom-Left, ~225 deg)
+  // =========================================================================
+  node('systems', 'Systems & Low-Level', 'Systems', 225, 175, {
+    kind: 'class',
+    description: 'Understanding memory, pointers, C/C++, and Rust.',
+  }),
+  node('sys_c_cpp', 'C & C++', 'C / C++', 212, 345, {
+    requires: 'systems',
+    kind: 'group',
+    description: 'Manual memory, pointers, and low-level control.',
+  }),
+  node('sys_dsa', 'Memory & Data Structures', 'Memory/DSA', 240, 345, {
+    requires: 'systems',
+    kind: 'group',
+    description: 'Stacks, queues, trees, and bit-level thinking.',
+  }),
+
+  // =========================================================================
+  // 5. MOBILE & DESKTOP (Left, ~280 deg)
+  // =========================================================================
+  node('mobile', 'Mobile & Desktop', 'Mobile', 280, 175, {
+    kind: 'class',
+    description: 'Fast, lightweight native and cross-platform apps.',
+  }),
+  node('mob_native', 'Native Android (Kotlin)', 'Kotlin', 268, 345, {
+    requires: 'mobile',
+    kind: 'group',
+    description: 'Fast native Android apps without heavy runtime overhead.',
+  }),
+  node('mob_tauri', 'Tauri & PWA', 'Tauri / PWA', 295, 345, {
+    requires: 'mobile',
+    kind: 'group',
+    description: 'Rust-backed Tauri apps and installable PWAs.',
+  }),
+
+  // =========================================================================
+  // 6. DEVOPS & TOOLING (Top-Left, ~330 deg)
+  // =========================================================================
+  node('devops', 'DevOps & Tooling', 'DevOps', 330, 175, {
+    kind: 'class',
+    description: 'Git workflows, Linux shell, containers, and shipping.',
+  }),
+  node('ops_git', 'Git & Linux CLI', 'Git / CLI', 318, 345, {
+    requires: 'devops',
+    kind: 'group',
+    description: 'Branches, commits, SSH, and shell productivity.',
+  }),
+  node('ops_deploy', 'Free Edge Deployment', 'Deploy', 344, 345, {
+    requires: 'devops',
+    kind: 'group',
+    description: 'GitHub Pages, Cloudflare Pages, and CI/CD.',
+  }),
 ];

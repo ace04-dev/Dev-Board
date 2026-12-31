@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Destiny Board for Devs — Prototype</title>
+  <title>Dev Board — Albion-Style Developer Destiny Board</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -11,87 +11,132 @@
     <div class="brand">
       <span class="blossom-dot" aria-hidden="true"></span>
       <div>
-        <h1>Destiny Board <span class="muted">for Devs</span></h1>
-        <p class="subtitle">Master fundamentals through real code</p>
+        <h1>Dev Board <span class="muted" id="header-ign">· Unbound</span></h1>
+        <p class="subtitle">Radial Developer Destiny Board</p>
       </div>
     </div>
 
     <div class="stats-bar">
       <div class="stat-pill">
-        <span class="stat-label">Total Level</span>
-        <strong id="total-level">0</strong>
+        <span class="stat-label">Mastery Power</span>
+        <strong id="total-mastery">0</strong>
       </div>
-      <div class="stat-pill" title="Earned once per day on first clear. Use to boost a node >= 20% to the next level.">
+      <div class="stat-pill" title="Earned daily on first clear. Boost any node >= 20% to the next level.">
         <span class="stat-label">Learning Points</span>
         <strong id="lp-count">3</strong>
       </div>
       <div class="stat-pill">
         <span class="stat-label">Solved</span>
-        <strong id="solved-count">0 / 13</strong>
+        <strong id="solved-count">0 / 0</strong>
       </div>
-      <button id="pdf-book-btn" class="btn btn-ghost" title="Generate a printable PDF booklet of all problems">
-        Problem Book (PDF)
-      </button>
-      <button id="reset-btn" class="btn btn-ghost danger" title="Reset local progress">
-        Reset
-      </button>
+      <button id="export-btn" class="btn btn-ghost" title="Download local save file (.json)">Export</button>
+      <label class="btn btn-ghost" title="Import local save file (.json)">
+        Import
+        <input id="import-input" type="file" accept="application/json" hidden />
+      </label>
+      <button id="pdf-book-btn" class="btn btn-ghost" title="Generate printable PDF Problem Book">Problem Book</button>
+      <button id="reset-btn" class="btn btn-ghost danger" title="Reset local progress">Reset</button>
     </div>
   </header>
 
   <main class="workspace">
-    <!-- Left/Center: Interactive Destiny Board -->
-    <section class="board-panel" aria-label="Skill Destiny Board">
-      <div class="board-legend">
-        <span><i class="dot locked"></i> Locked</span>
-        <span><i class="dot active"></i> Unlocked</span>
-        <span><i class="dot mastered"></i> Mastered (Lv 5+)</span>
+    <!-- Full-bleed Radial Destiny Board -->
+    <section class="board-stage" id="board-stage" aria-label="Radial Destiny Board">
+      <div class="board-hud-top">
+        <div class="board-legend">
+          <span><i class="dot locked"></i> Locked</span>
+          <span><i class="dot active"></i> Unlocked</span>
+          <span><i class="dot mastered"></i> Mastered (Lv 5+)</span>
+        </div>
+        <div class="zoom-controls">
+          <button id="zoom-out-btn" class="btn btn-ghost" title="Zoom out">−</button>
+          <button id="center-btn" class="btn btn-ghost" title="Center on your IGN">Center</button>
+          <button id="zoom-in-btn" class="btn btn-ghost" title="Zoom in">+</button>
+        </div>
       </div>
 
-      <div class="board-canvas-wrap">
-        <svg id="board-svg" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet">
-          <g id="board-edges"></g>
-          <g id="board-nodes"></g>
+      <div class="board-viewport" id="board-viewport">
+        <svg id="board-svg" viewBox="-820 -680 1640 1360" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="blossom-aura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#e8a8b8" stop-opacity="0.16" />
+              <stop offset="45%" stop-color="#8fa895" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="#141716" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <g id="board-camera">
+            <circle cx="0" cy="0" r="620" fill="url(#blossom-aura)" />
+            <g id="board-petals"></g>
+            <g id="board-rings"></g>
+            <g id="board-edges"></g>
+            <g id="board-nodes"></g>
+          </g>
         </svg>
       </div>
 
       <div id="node-summary-bar" class="node-summary-bar">
         <div>
-          <span id="summary-title" class="summary-title">Select a node on the Destiny Board</span>
-          <span id="summary-meta" class="summary-meta"></span>
+          <span id="summary-title" class="summary-title">Drag to pan · Scroll to zoom · Click any node</span>
+          <span id="summary-meta" class="summary-meta">Select a branch to view mastery and challenges</span>
         </div>
         <div class="summary-actions">
           <div class="xp-bar-wrap">
             <div id="summary-xp-fill" class="xp-bar-fill" style="width: 0%"></div>
           </div>
-          <button id="lp-boost-btn" class="btn btn-blossom" disabled>
-            Use 1 LP Boost
-          </button>
+          <button id="lp-boost-btn" class="btn btn-blossom" disabled>Use 1 LP Boost</button>
+          <button id="toggle-drawer-btn" class="btn btn-primary" disabled>Open Challenges</button>
         </div>
       </div>
     </section>
 
-    <!-- Right: Challenge & Code Runner -->
-    <section class="runner-panel" aria-label="Coding Challenge Runner">
-      <div class="challenge-tabs" id="challenge-tabs">
-        <span class="muted">Click an unlocked node to view challenges</span>
+    <!-- Slide-out Challenge & Code Runner Drawer -->
+    <aside class="runner-drawer" id="runner-drawer" aria-label="Challenge Runner">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawer-node-title">Node Challenges</h2>
+          <p id="drawer-node-sub" class="muted-small"></p>
+        </div>
+        <button id="close-drawer-btn" class="btn btn-ghost">Close</button>
       </div>
 
-      <div class="challenge-body" id="challenge-body">
-        <div class="empty-state">
-          <h2>How Progression Works</h2>
-          <ol>
-            <li>Click an <strong>unlocked (sage green)</strong> node on the Destiny Board.</li>
-            <li>Pick a coding challenge and write real JavaScript in the editor.</li>
-            <li>Click <strong>Run &amp; Submit</strong> — your code runs in an isolated Web Worker against all test cases.</li>
-            <li>Pass <strong>100% of tests</strong> to trigger XP into that specific node and unlock deeper branches.</li>
-          </ol>
-        </div>
-      </div>
-    </section>
+      <div class="challenge-tabs" id="challenge-tabs"></div>
+      <div class="challenge-body" id="challenge-body"></div>
+    </aside>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- First-Launch Local Onboarding Modal -->
+  <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboard-title">
+    <div class="modal-card">
+      <div class="modal-badge">Local-First Profile</div>
+      <h2 id="onboard-title">Welcome to Dev Board</h2>
+      <p class="modal-desc">
+        Everything is stored locally on your device. Enter your Developer IGN and pick your starting branch on the Destiny Board.
+      </p>
 
+      <form id="onboarding-form" class="onboard-form">
+        <label class="field">
+          <span>Developer IGN</span>
+          <input id="ign-input" type="text" maxlength="24" placeholder="e.g. Kael, Ace, Nova" required />
+        </label>
+
+        <label class="field">
+          <span>Starting Path &amp; Language</span>
+          <select id="start-path-select">
+            <option value="core_web">Web Development — Core Web (HTML + CSS + JS)</option>
+            <option value="web_frameworks">Web Development — Frameworks (TS / React / Svelte)</option>
+            <option value="web_php">Web Development — PHP</option>
+            <option value="back_python">Backend Engineering — Python</option>
+            <option value="back_rust">Backend Engineering — Rust</option>
+            <option value="data_sql">Data &amp; Databases — SQL</option>
+          </select>
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-full">Enter the Destiny Board</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
