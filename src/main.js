@@ -214,8 +214,15 @@ function awardXpAndMarkSolved(node, xpGain, newlySolvedIds, markNodeSolved = fal
     ...state.nodeXp,
     [node.id]: (state.nodeXp[node.id] ?? 0) + xpGain,
   };
-  if (node.parentMastery && xpGain > 0) {
-    nextNodeXp[node.parentMastery] = (nextNodeXp[node.parentMastery] ?? 0) + xpGain;
+  if (xpGain > 0) {
+    // Walk up the entire prerequisite chain (Ring 3 -> Ring 2 -> Ring 1)
+    let ancestorId = node.requires;
+    const visited = new Set([node.id]);
+    while (ancestorId && ancestorId !== 'center' && !visited.has(ancestorId)) {
+      visited.add(ancestorId);
+      nextNodeXp[ancestorId] = (nextNodeXp[ancestorId] ?? 0) + xpGain;
+      ancestorId = nodeMap.get(ancestorId)?.requires;
+    }
   }
 
   const nextSolvedQuestions = { ...state.solvedQuestions };
