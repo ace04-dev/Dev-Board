@@ -285,7 +285,7 @@ body {
 
 /* Slide-over Lecture + Quiz + Code Drawer */
 .runner-drawer {
-  width: 500px;
+  width: clamp(460px, 42vw, 680px);
   max-width: 100vw;
   background: var(--surface);
   border-left: 1px solid var(--border);

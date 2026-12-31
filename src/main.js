@@ -32,6 +32,7 @@ let drawerMode = 'lecture'; // 'lecture' | 'quiz' | 'code'
 let selectedQuizId = null;
 let selectedProblemId = null;
 let selectedQuizOption = null;
+let lastQuizFeedback = null; // { quizId, ok, message }
 let refresherOpen = false;
 let lastResults = null;
 const draftCodeByProblem = new Map();
@@ -116,7 +117,7 @@ function centerWholeBoard() {
 
 function renderBackgroundDecor() {
   ringsEl.innerHTML = '';
-  for (const r of [220, 430, 655]) {
+  for (const r of [300, 580, 860]) {
     const c = document.createElementNS(SVG_NS, 'circle');
     c.setAttribute('cx', 0);
     c.setAttribute('cy', 0);
@@ -128,8 +129,8 @@ function renderBackgroundDecor() {
   // Techy radial ticks around the outer ring
   for (let deg = 0; deg < 360; deg += 15) {
     const rad = (deg * Math.PI) / 180;
-    const r1 = deg % 45 === 0 ? 645 : 650;
-    const r2 = 665;
+    const r1 = deg % 45 === 0 ? 848 : 854;
+    const r2 = 872;
     const tick = document.createElementNS(SVG_NS, 'line');
     tick.setAttribute('x1', Math.round(Math.cos(rad) * r1));
     tick.setAttribute('y1', Math.round(Math.sin(rad) * r1));
@@ -142,9 +143,9 @@ function renderBackgroundDecor() {
   // Subtle cherry blossom petals in the background
   petalsEl.innerHTML = '';
   const petalCoords = [
-    [-680, -480, 18], [-340, -610, 12], [440, -560, 15], [760, -240, 10],
-    [710, 390, 16], [260, 640, 12], [-560, 480, 14], [-780, 120, 11],
-    [-190, -290, 22], [290, 240, -18],
+    [-820, -580, 18], [-420, -760, 12], [540, -710, 15], [910, -310, 10],
+    [860, 480, 16], [310, 790, 12], [-690, 590, 14], [-920, 140, 11],
+    [-210, -360, 22], [350, 290, -18],
   ];
   for (const [px, py, rot] of petalCoords) {
     const p = document.createElementNS(SVG_NS, 'ellipse');
@@ -195,6 +196,7 @@ function openNode(node) {
   selectedQuizId = node.quizzes[0]?.id ?? null;
   selectedProblemId = node.problems[0]?.id ?? null;
   selectedQuizOption = null;
+  lastQuizFeedback = null;
   refresherOpen = false;
   lastResults = null;
 
@@ -397,21 +399,25 @@ function renderQuizView(node) {
     btn.addEventListener('click', () => {
       selectedQuizId = q.id;
       selectedQuizOption = null;
+      lastQuizFeedback = null;
       renderQuizView(node);
     });
     challengeTabsEl.appendChild(btn);
   }
 
-  const quiz = node.quizzes.find((q) => q.id === selectedQuizId) ?? node.quizzes[0];
+  const quizIndex = Math.max(0, node.quizzes.findIndex((q) => q.id === selectedQuizId));
+  const quiz = node.quizzes[quizIndex] ?? node.quizzes[0];
   if (!quiz) return;
 
   const isSolved = Boolean(state.solvedProblems[quiz.id]);
   const xpReward = calculateProblemXp({ tier: quiz.tier, isFirstClear: !isSolved });
+  const feedbackForThis = lastQuizFeedback?.quizId === quiz.id ? lastQuizFeedback : null;
+  const nextQuiz = node.quizzes[quizIndex + 1] ?? null;
 
   challengeBodyEl.innerHTML = `
     <div class="problem-header">
       <h3>${quiz.title}</h3>
-      <span class="badge">Quiz · +${xpReward} XP</span>
+      <span class="badge">Quiz ${quizIndex + 1}/${node.quizzes.length} · +${xpReward} XP</span>
     </div>
     <p class="problem-desc">${quiz.question}</p>
     <div class="quiz-options">
@@ -422,25 +428,51 @@ function renderQuizView(node) {
         )
         .join('')}
     </div>
-    <button id="submit-quiz-btn" class="btn btn-primary" ${selectedQuizOption === null ? 'disabled' : ''}>Submit Answer</button>
-    <div id="quiz-feedback"></div>
+    <div class="editor-actions">
+      <button id="submit-quiz-btn" class="btn btn-primary" ${selectedQuizOption === null ? 'disabled' : ''}>Submit Answer</button>
+      ${feedbackForThis?.ok && nextQuiz ? `<button id="next-quiz-btn" class="btn btn-blossom">Next Question →</button>` : ''}
+    </div>
+    <div id="quiz-feedback">
+      ${
+        feedbackForThis
+          ? `<div class="test-case ${feedbackForThis.ok ? 'pass' : 'fail'}">${feedbackForThis.message}</div>`
+          : ''
+      }
+    </div>
   `;
 
   for (const optBtn of challengeBodyEl.querySelectorAll('.quiz-option')) {
     optBtn.addEventListener('click', () => {
       selectedQuizOption = Number(optBtn.dataset.idx);
+      lastQuizFeedback = null;
       renderQuizView(node);
     });
   }
 
   document.getElementById('submit-quiz-btn').addEventListener('click', () => {
-    const fb = document.getElementById('quiz-feedback');
     if (selectedQuizOption === quiz.correctIndex) {
-      fb.innerHTML = `<div class="test-case pass">Correct! ${quiz.explanation}</div>`;
+      lastQuizFeedback = {
+        quizId: quiz.id,
+        ok: true,
+        message: `Correct! ${quiz.explanation}`,
+      };
       awardNodeXp(node, quiz.id, xpReward, 'Quiz passed!');
     } else {
-      fb.innerHTML = `<div class="test-case fail">Not quite—re-read the Lecture tab and try again!</div>`;
+      lastQuizFeedback = {
+        quizId: quiz.id,
+        ok: false,
+        message: 'Not quite — check the 1. Lecture tab and try again!',
+      };
+      renderQuizView(node);
     }
+  });
+
+  document.getElementById('next-quiz-btn')?.addEventListener('click', () => {
+    if (!nextQuiz) return;
+    selectedQuizId = nextQuiz.id;
+    selectedQuizOption = null;
+    lastQuizFeedback = null;
+    renderQuizView(node);
   });
 }
 

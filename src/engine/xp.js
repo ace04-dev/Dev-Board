@@ -2,9 +2,9 @@ export const MASTERED_LEVEL = 5;
 export const LP_MIN_PROGRESS_PCT = 20;
 
 const TIER_BASE_XP = {
-  1: 60,
-  2: 120,
-  3: 240,
+  1: 35,
+  2: 80,
+  3: 160,
 };
 
 export function xpForLevel(level) {
