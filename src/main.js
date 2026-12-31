@@ -296,6 +296,23 @@ function renderBoard() {
     g.setAttribute('class', classes);
 
     const radius = isCenter ? 58 : node.kind === 'class' ? 40 : node.kind === 'group' ? 35 : 31;
+
+    if (node.id === selectedNodeId) {
+      const pulse1 = document.createElementNS(SVG_NS, 'circle');
+      pulse1.setAttribute('cx', node.x);
+      pulse1.setAttribute('cy', node.y);
+      pulse1.setAttribute('r', radius);
+      pulse1.setAttribute('class', 'emit-ring');
+
+      const pulse2 = document.createElementNS(SVG_NS, 'circle');
+      pulse2.setAttribute('cx', node.x);
+      pulse2.setAttribute('cy', node.y);
+      pulse2.setAttribute('r', radius);
+      pulse2.setAttribute('class', 'emit-ring delay');
+
+      g.append(pulse1, pulse2);
+    }
+
     const circle = document.createElementNS(SVG_NS, 'circle');
     circle.setAttribute('cx', node.x);
     circle.setAttribute('cy', node.y);
