@@ -181,7 +181,7 @@ export const BOARD_NODES = [
         <li><code>style.css</code> — targets elements by tag (<code>button</code>), class (<code>.card</code>), or ID (<code>#msg</code>) to style them.</li>
         <li><code>script.js</code> — finds an element using <code>document.getElementById('btn')</code> and listens for clicks with <code>addEventListener('click', ...)</code>.</li>
       </ul>
-      <div class="lecture-callout"><strong>CodeChum Tip:</strong> In Set 3, you'll have 3 real file tabs (<code>index.html</code>, <code>style.css</code>, <code>script.js</code>) and a Live Preview window!</div>
+      <div class="lecture-callout"><strong>IDE Tip:</strong> In Set 3, you'll have 3 real file tabs (<code>index.html</code>, <code>style.css</code>, <code>script.js</code>) and a Live Preview window!</div>
     `,
     assessment: {
       xpReward: 130,

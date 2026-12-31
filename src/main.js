@@ -25,11 +25,13 @@ const totalAssessments = BOARD_NODES.filter((n) => Boolean(n.assessment)).length
 let state = loadState();
 let selectedNodeId = state.profile.startingNodeId || 'web_dev';
 let drawerMode = 'lecture'; // 'lecture' | 'assessment'
+let currentLecturePage = 0;
 let currentSetIndex = 0; // 0 = MCQ, 1 = Identification, 2 = 3-Col Web IDE
 let activeWebProblemIndex = 0;
 let activeWebFile = 'index.html';
 let addFileOpen = false;
 const webTestResults = new Map(); // problemId -> [{ label, passed, detail }]
+const shuffledAssessments = new Map(); // nodeId -> { mcq: [...], identification: [...] }
 
 // Per-node assessment drafts
 const mcqDrafts = new Map();
@@ -237,6 +239,7 @@ function awardXpAndMarkSolved(node, xpGain, newlySolvedIds, markNodeSolved = fal
 function openNode(node) {
   selectedNodeId = node.id;
   drawerMode = 'lecture';
+  currentLecturePage = 0;
   currentSetIndex = 0;
   activeWebProblemIndex = 0;
   activeWebFile = 'index.html';
@@ -374,16 +377,50 @@ function renderDrawer() {
 
 function renderLectureView(node) {
   const hasAssessment = Boolean(node.assessment);
-  const defaultLecture = `
-    <h3>${node.title}</h3>
-    <p>${node.description}</p>
-    <div class="lecture-callout">Lecture content for <strong>${node.title}</strong> is ready to be expanded in the next milestone.</div>
-  `;
+  const pages = node.lecturePages ?? [
+    {
+      title: node.title,
+      html:
+        node.lecture ??
+        `<h3>${node.title}</h3><p>${node.description}</p><div class="lecture-callout">Lecture content for <strong>${node.title}</strong> can be added in <code>src/data/curriculum.json</code>.</div>`,
+    },
+  ];
+  const safePage = Math.min(currentLecturePage, pages.length - 1);
+  currentLecturePage = safePage;
+  const page = pages[safePage];
+  const isLastPage = safePage >= pages.length - 1;
 
   challengeBodyEl.innerHTML = `
-    <div class="lecture-card">${node.lecture ?? defaultLecture}</div>
-    ${hasAssessment ? `<button id="proceed-assessment-btn" class="btn btn-primary">Proceed to Assessment →</button>` : ''}
+    <div class="set-header">
+      <span class="badge">Lecture Page ${safePage + 1} / ${pages.length}</span>
+      <span class="muted-small">${page.title ?? ''}</span>
+    </div>
+    <div class="lecture-card">${page.html}</div>
+    <div class="editor-actions" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);">
+      <button id="prev-lec-btn" class="btn btn-ghost" ${safePage === 0 ? 'disabled' : ''}>← Prev Page</button>
+      ${
+        !isLastPage
+          ? `<button id="next-lec-btn" class="btn btn-primary">Next Page →</button>`
+          : hasAssessment
+          ? `<button id="proceed-assessment-btn" class="btn btn-primary">Proceed to Assessment →</button>`
+          : `<span class="muted-small">End of Lecture</span>`
+      }
+    </div>
   `;
+
+  document.getElementById('prev-lec-btn')?.addEventListener('click', () => {
+    if (currentLecturePage > 0) {
+      currentLecturePage -= 1;
+      renderLectureView(node);
+    }
+  });
+
+  document.getElementById('next-lec-btn')?.addEventListener('click', () => {
+    if (currentLecturePage < pages.length - 1) {
+      currentLecturePage += 1;
+      renderLectureView(node);
+    }
+  });
 
   document.getElementById('proceed-assessment-btn')?.addEventListener('click', () => {
     drawerMode = 'assessment';
@@ -518,17 +555,37 @@ function evaluateWebProblemTests(problem, files) {
   });
 }
 
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function getShuffledQuestions(node) {
+  if (!shuffledAssessments.has(node.id)) {
+    shuffledAssessments.set(node.id, {
+      mcq: shuffleArray(node.assessment.mcq),
+      identification: shuffleArray(node.assessment.identification),
+    });
+  }
+  return shuffledAssessments.get(node.id);
+}
+
 function submitQuizSets(node) {
   const a = node.assessment;
+  const { mcq, identification } = getShuffledQuestions(node);
   const mcqMap = mcqDrafts.get(node.id) ?? {};
   const identMap = identDrafts.get(node.id) ?? {};
 
   let score = 0;
-  const total = a.mcq.length + a.identification.length;
+  const total = mcq.length + identification.length;
   const mistakes = [];
   const newlySolvedIds = [];
 
-  a.mcq.forEach((q, idx) => {
+  mcq.forEach((q, idx) => {
     const picked = mcqMap[q.id];
     if (picked === q.correctIndex) {
       score += 1;
@@ -544,7 +601,7 @@ function submitQuizSets(node) {
     }
   });
 
-  a.identification.forEach((q, idx) => {
+  identification.forEach((q, idx) => {
     const raw = (identMap[q.id] ?? '').trim();
     const norm = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
     if (norm && q.acceptedAnswers.includes(norm)) {
@@ -603,15 +660,17 @@ function renderAssessmentView(node) {
   prevSetBtn.disabled = currentSetIndex === 0;
   nextSetBtn.disabled = currentSetIndex >= totalSets - 1;
 
+  const { mcq, identification } = getShuffledQuestions(node);
+
   if (currentSetIndex === 0) {
     const mcqMap = mcqDrafts.get(node.id) ?? {};
     challengeBodyEl.innerHTML = `
       <div class="set-header">
         <h3>Set 1: Multiple Choice</h3>
-        <span class="badge">${a.mcq.length} Questions</span>
+        <span class="badge">${mcq.length} Questions</span>
       </div>
-      <div class="set-direction">Each newly answered question awards +${XP_PER_QUESTION} XP (once only). Select your answers below.</div>
-      ${a.mcq
+      <div class="set-direction">Each newly answered question awards +${XP_PER_QUESTION} XP (once only). Question order is shuffled on each load.</div>
+      ${mcq
         .map(
           (q, idx) => `
         <div class="question-block">
@@ -653,10 +712,10 @@ function renderAssessmentView(node) {
     challengeBodyEl.innerHTML = `
       <div class="set-header">
         <h3>Set 2: Identification</h3>
-        <span class="badge">${a.identification.length} Questions</span>
+        <span class="badge">${identification.length} Questions</span>
       </div>
       <div class="set-direction"><strong>Direction:</strong> ${a.identificationDirection}</div>
-      ${a.identification
+      ${identification
         .map(
           (q, idx) => `
         <div class="question-block">
@@ -810,6 +869,19 @@ function renderAssessmentView(node) {
   const editor = document.getElementById('web-code-editor');
   const previewFrame = document.getElementById('preview-frame');
   previewFrame.srcdoc = buildLiveHtml(files);
+
+  editor.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      editor.value = editor.value.substring(0, start) + '  ' + editor.value.substring(end);
+      editor.selectionStart = editor.selectionEnd = start + 2;
+      files[activeWebFile] = editor.value;
+      state.codeWorkspaces[problem.id] = files;
+      saveState(state);
+    }
+  });
 
   editor.addEventListener('input', (e) => {
     files[activeWebFile] = e.target.value;
@@ -1016,10 +1088,28 @@ onboardingForm.addEventListener('submit', (e) => {
   renderAll();
 });
 
-// Init
-renderBackgroundDecor();
-if (!state.profile.ign) {
-  onboardingModal.classList.remove('hidden');
+async function initApp() {
+  try {
+    const res = await fetch('./src/data/curriculum.json');
+    if (res.ok) {
+      const curriculum = await res.json();
+      for (const [nodeId, content] of Object.entries(curriculum)) {
+        const target = nodeMap.get(nodeId);
+        if (!target) continue;
+        if (content.lecturePages) target.lecturePages = content.lecturePages;
+        if (content.assessment) target.assessment = content.assessment;
+      }
+    }
+  } catch (err) {
+    console.warn('Could not load curriculum.json:', err);
+  }
+
+  renderBackgroundDecor();
+  if (!state.profile.ign) {
+    onboardingModal.classList.remove('hidden');
+  }
+  centerWholeBoard();
+  renderAll();
 }
-centerWholeBoard();
-renderAll();
+
+initApp();
