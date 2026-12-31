@@ -305,7 +305,7 @@ body {
   z-index: 25;
 }
 
-.runner-drawer.closed { width: 0; overflow: hidden; border-left: none; }
+.runner-drawer.closed { width: 0; min-width: 0; overflow: hidden; border-left: none; }
 
 @media (max-width: 900px) {
   .runner-drawer { position: absolute; top: 0; right: 0; bottom: 0; }
@@ -789,12 +789,21 @@ body {
   background: var(--surface-elevated);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   min-height: 0;
   overflow-y: auto;
+}
+
+.ide-col .problem-desc {
+  line-height: 1.85;
+  font-size: 0.87rem;
+}
+
+.ide-col .problem-examples {
+  line-height: 1.65;
 }
 
 .ide-editor-col {

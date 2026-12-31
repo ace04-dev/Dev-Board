@@ -655,15 +655,41 @@ function shuffleArray(arr) {
   return copy;
 }
 
+function shuffleMcqOptions(q) {
+  const indexed = q.options.map((opt, idx) => ({
+    opt,
+    isCorrect: idx === q.correctIndex,
+  }));
+  const shuffled = shuffleArray(indexed);
+  return {
+    ...q,
+    options: shuffled.map((item) => item.opt),
+    correctIndex: shuffled.findIndex((item) => item.isCorrect),
+  };
+}
+
 function getShuffledQuestions(node, levelObj) {
   const key = `${node.id}:${levelObj.id}`;
   if (!shuffledAssessments.has(key)) {
     shuffledAssessments.set(key, {
-      mcq: shuffleArray(levelObj.mcq ?? []),
+      mcq: shuffleArray(levelObj.mcq ?? []).map(shuffleMcqOptions),
       identification: shuffleArray(levelObj.identification ?? []),
     });
   }
   return shuffledAssessments.get(key);
+}
+
+function matchesIdentification(raw, acceptedAnswers) {
+  const clean = raw.trim().toLowerCase().replace(/\s+/g, '');
+  if (!clean) return false;
+  if (acceptedAnswers.includes(clean)) return true;
+
+  // Allow <tag>, <tag></tag>, <tag> </tag> (spaces already stripped)
+  const tagMatch = clean.match(/^<([a-z0-9-]+)>(?:<\/\1>)?$/);
+  if (tagMatch && acceptedAnswers.includes(tagMatch[1])) return true;
+
+  const alnum = clean.replace(/[^a-z0-9]/g, '');
+  return Boolean(alnum && acceptedAnswers.includes(alnum));
 }
 
 function submitQuizSets(node, levelObj) {
@@ -694,8 +720,7 @@ function submitQuizSets(node, levelObj) {
 
   identification.forEach((q, idx) => {
     const raw = (identMap[q.id] ?? '').trim();
-    const norm = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (norm && q.acceptedAnswers.includes(norm)) {
+    if (matchesIdentification(raw, q.acceptedAnswers)) {
       score += 1;
       if (!state.solvedQuestions[q.id]) newlySolvedIds.push(q.id);
     } else {
@@ -771,7 +796,7 @@ function renderAssessmentView(node) {
             ${q.options
               .map(
                 (opt, optIdx) =>
-                  `<button class="quiz-option ${mcqMap[q.id] === optIdx ? 'selected' : ''}" data-qid="${q.id}" data-idx="${optIdx}">${escapeHtml(opt)}</button>`
+                  `<button class="quiz-option ${mcqMap[q.id] === optIdx ? 'selected' : ''}" data-qid="${q.id}" data-idx="${optIdx}"><strong>${String.fromCharCode(65 + optIdx)}.</strong> ${escapeHtml(opt)}</button>`
               )
               .join('')}
           </div>
@@ -806,7 +831,7 @@ function renderAssessmentView(node) {
         <h3>Set 2: Identification</h3>
         <span class="badge">${identification.length} Questions</span>
       </div>
-      <div class="set-direction"><strong>Direction:</strong> ${a.identificationDirection}</div>
+      <div class="set-direction"><strong>Direction:</strong> ${escapeHtml(a.identificationDirection)}</div>
       ${identification
         .map(
           (q, idx) => `

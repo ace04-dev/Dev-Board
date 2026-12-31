@@ -192,7 +192,7 @@
             "explanation": "Multiple classes on one element are separated by a space inside the class attribute."
           }
         ],
-        "identificationDirection": "Answer with ONE word only (no < >, #, or special characters). Case-insensitive.",
+        "identificationDirection": "Type the word or HTML tag (special characters like < > / are allowed, e.g. h1, <h1>, or <h1></h1>). Case-insensitive.",
         "identification": [
           {
             "id": "cw1-i1",
@@ -231,7 +231,7 @@
             "lockedLanguage": "HTML Only (Level 1 — Structure & Boilerplate)",
             "title": "Problem 1: My First Webpage Boilerplate",
             "xpReward": 40,
-            "prompt": "Using Lesson 1 (Pages 2 & 7), complete <code>index.html</code> with a proper HTML boilerplate:<br/>1. Keep <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> (with a <code>&lt;title&gt;</code>), and <code>&lt;body&gt;</code>.<br/>2. Inside <code>&lt;body&gt;</code>, add an <code>&lt;h1&gt;</code> heading saying <code>Welcome!</code> and a <code>&lt;p&gt;</code> paragraph saying <code>This is my first website.</code>",
+            "prompt": "Using Lesson 1 (Pages 2 & 7), complete <code>index.html</code> with a proper HTML boilerplate:<br/><br/>1. Keep <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> (with a <code>&lt;title&gt;</code>), and <code>&lt;body&gt;</code>.<br/><br/>2. Inside <code>&lt;body&gt;</code>, add an <code>&lt;h1&gt;</code> heading saying <code>Welcome!</code> and a <code>&lt;p&gt;</code> paragraph saying <code>This is my first website.</code>",
             "expectedOutput": "A valid HTML document with a <title>, an <h1> reading \"Welcome!\", and a <p> reading \"This is my first website.\".",
             "files": {
               "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>My First Website</title>\n</head>\n<body>\n  <!-- Add your <h1> and <p> tags below -->\n  \n</body>\n</html>"
@@ -247,7 +247,7 @@
             "lockedLanguage": "HTML Only (Level 1 — Containers, ID & Class)",
             "title": "Problem 2: Profile Card With ID & Class",
             "xpReward": 45,
-            "prompt": "Building on Problem 1's tags, now add containers, <code>id</code>, and <code>class</code>:<br/>1. Inside <code>&lt;body&gt;</code>, add <code>&lt;h1 id=\"page-title\"&gt;Student Profile&lt;/h1&gt;</code>.<br/>2. Add a <code>&lt;div class=\"profile-card\"&gt;</code> container holding an <code>&lt;h2&gt;</code> (any name), a <code>&lt;p&gt;</code> (any bio), and a <code>&lt;button&gt;View Profile&lt;/button&gt;</code>.",
+            "prompt": "Building on Problem 1's tags, now add containers, <code>id</code>, and <code>class</code>:<br/><br/>1. Inside <code>&lt;body&gt;</code>, add <code>&lt;h1 id=\"page-title\"&gt;Student Profile&lt;/h1&gt;</code>.<br/><br/>2. Add a <code>&lt;div class=\"profile-card\"&gt;</code> container holding an <code>&lt;h2&gt;</code> (any name), a <code>&lt;p&gt;</code> (any bio), and a <code>&lt;button&gt;View Profile&lt;/button&gt;</code>.",
             "expectedOutput": "An <h1 id=\"page-title\"> plus a <div class=\"profile-card\"> box containing an <h2>, <p>, and <button>.",
             "files": {
               "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Student Profile</title>\n</head>\n<body>\n  <!-- Add #page-title and .profile-card below -->\n  \n</body>\n</html>"
