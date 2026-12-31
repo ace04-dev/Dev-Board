@@ -18,21 +18,30 @@ import {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const WORKER_TIMEOUT_MS = 2000;
+const DRAG_THRESHOLD_PX = 6;
 
 const nodeMap = new Map(BOARD_NODES.map((n) => [n.id, n]));
-const totalProblemCount = BOARD_NODES.reduce((sum, n) => sum + n.problems.length, 0);
+const totalTaskCount = BOARD_NODES.reduce(
+  (sum, n) => sum + n.problems.length + n.quizzes.length,
+  0
+);
 
 let state = loadState();
-let selectedNodeId = state.profile.startingNodeId || 'core_web';
+let selectedNodeId = state.profile.startingNodeId || 'web_dev';
+let drawerMode = 'lecture'; // 'lecture' | 'quiz' | 'code'
+let selectedQuizId = null;
 let selectedProblemId = null;
+let selectedQuizOption = null;
 let refresherOpen = false;
 let lastResults = null;
 const draftCodeByProblem = new Map();
 
 // Smooth pan & zoom camera state
 let cam = { x: 0, y: 0, scale: 1 };
-let dragging = false;
-let dragStart = { x: 0, y: 0 };
+let pointerDown = false;
+let hasDragged = false;
+let pointerStart = { x: 0, y: 0 };
+let camStart = { x: 0, y: 0 };
 
 // DOM elements
 const viewportEl = document.getElementById('board-viewport');
@@ -56,6 +65,7 @@ const toggleDrawerBtn = document.getElementById('toggle-drawer-btn');
 const drawerEl = document.getElementById('runner-drawer');
 const drawerNodeTitleEl = document.getElementById('drawer-node-title');
 const drawerNodeSubEl = document.getElementById('drawer-node-sub');
+const modeTabsEl = document.getElementById('mode-tabs');
 const challengeTabsEl = document.getElementById('challenge-tabs');
 const challengeBodyEl = document.getElementById('challenge-body');
 
@@ -77,16 +87,14 @@ function applyCamera() {
   cameraEl.style.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.scale})`;
 }
 
-function focusOnNode(nodeId) {
-  const n = nodeMap.get(nodeId);
-  if (!n) return;
-  cam = { x: -n.x * 0.6, y: -n.y * 0.6, scale: 1.05 };
+function centerWholeBoard() {
+  cam = { x: 0, y: 0, scale: 1 };
   applyCamera();
 }
 
 function renderBackgroundDecor() {
   ringsEl.innerHTML = '';
-  for (const r of [175, 340, 510]) {
+  for (const r of [220, 430, 655]) {
     const c = document.createElementNS(SVG_NS, 'circle');
     c.setAttribute('cx', 0);
     c.setAttribute('cy', 0);
@@ -95,18 +103,33 @@ function renderBackgroundDecor() {
     ringsEl.appendChild(c);
   }
 
+  // Techy radial ticks around the outer ring
+  for (let deg = 0; deg < 360; deg += 15) {
+    const rad = (deg * Math.PI) / 180;
+    const r1 = deg % 45 === 0 ? 645 : 650;
+    const r2 = 665;
+    const tick = document.createElementNS(SVG_NS, 'line');
+    tick.setAttribute('x1', Math.round(Math.cos(rad) * r1));
+    tick.setAttribute('y1', Math.round(Math.sin(rad) * r1));
+    tick.setAttribute('x2', Math.round(Math.cos(rad) * r2));
+    tick.setAttribute('y2', Math.round(Math.sin(rad) * r2));
+    tick.setAttribute('class', 'tech-tick');
+    ringsEl.appendChild(tick);
+  }
+
   // Subtle cherry blossom petals in the background
   petalsEl.innerHTML = '';
   const petalCoords = [
-    [-460, -340, 18], [-260, -440, 12], [380, -390, 15], [520, -180, 10],
-    [470, 310, 16], [180, 460, 12], [-390, 360, 14], [-540, 90, 11],
+    [-680, -480, 18], [-340, -610, 12], [440, -560, 15], [760, -240, 10],
+    [710, 390, 16], [260, 640, 12], [-560, 480, 14], [-780, 120, 11],
+    [-190, -290, 22], [290, 240, -18],
   ];
   for (const [px, py, rot] of petalCoords) {
     const p = document.createElementNS(SVG_NS, 'ellipse');
     p.setAttribute('cx', px);
     p.setAttribute('cy', py);
-    p.setAttribute('rx', 7);
-    p.setAttribute('ry', 3.5);
+    p.setAttribute('rx', 8);
+    p.setAttribute('ry', 3.8);
     p.setAttribute('transform', `rotate(${rot} ${px} ${py})`);
     p.setAttribute('class', 'petal');
     petalsEl.appendChild(p);
@@ -118,7 +141,54 @@ function renderTopStats() {
   headerIgnEl.textContent = `· ${ign}`;
   totalMasteryEl.textContent = String(calculateTotalMastery(BOARD_NODES, state));
   lpCountEl.textContent = String(state.learningPoints);
-  solvedCountEl.textContent = `${Object.keys(state.solvedProblems).length} / ${totalProblemCount}`;
+  solvedCountEl.textContent = `${Object.keys(state.solvedProblems).length} / ${totalTaskCount}`;
+}
+
+function awardNodeXp(node, taskId, xpGain, label) {
+  const nextNodeXp = {
+    ...state.nodeXp,
+    [node.id]: (state.nodeXp[node.id] ?? 0) + xpGain,
+  };
+  if (node.parentMastery) {
+    nextNodeXp[node.parentMastery] = (nextNodeXp[node.parentMastery] ?? 0) + xpGain;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const earnedDailyLp = state.lastLpDate !== today ? 1 : 0;
+
+  state = {
+    ...state,
+    nodeXp: nextNodeXp,
+    solvedProblems: { ...state.solvedProblems, [taskId]: true },
+    learningPoints: state.learningPoints + earnedDailyLp,
+    lastLpDate: earnedDailyLp ? today : state.lastLpDate,
+  };
+  saveState(state);
+  renderAll();
+  showToast(`${label} +${xpGain} XP${node.parentMastery ? ' (Fed Parent Mastery!)' : ''}`);
+}
+
+function openNode(node) {
+  selectedNodeId = node.id;
+  selectedQuizId = node.quizzes[0]?.id ?? null;
+  selectedProblemId = node.problems[0]?.id ?? null;
+  selectedQuizOption = null;
+  refresherOpen = false;
+  lastResults = null;
+
+  // Lecture-first flow!
+  if (node.lecture) {
+    drawerMode = 'lecture';
+  } else if (node.quizzes.length > 0) {
+    drawerMode = 'quiz';
+  } else if (node.problems.length > 0) {
+    drawerMode = 'code';
+  } else {
+    drawerMode = 'lecture';
+  }
+
+  drawerEl.classList.remove('closed');
+  renderAll();
 }
 
 function renderBoard() {
@@ -156,7 +226,7 @@ function renderBoard() {
       .join(' ');
     g.setAttribute('class', classes);
 
-    const radius = isCenter ? 54 : node.kind === 'class' ? 38 : node.kind === 'group' ? 33 : 29;
+    const radius = isCenter ? 58 : node.kind === 'class' ? 40 : node.kind === 'group' ? 35 : 31;
     const circle = document.createElementNS(SVG_NS, 'circle');
     circle.setAttribute('cx', node.x);
     circle.setAttribute('cy', node.y);
@@ -180,21 +250,14 @@ function renderBoard() {
       : `Req Lv ${node.unlockLevel}`;
 
     g.append(circle, title, sub);
-    g.addEventListener('click', (e) => {
-      e.stopPropagation();
+    g.addEventListener('click', () => {
+      if (hasDragged) return; // Never open a node if the user was dragging the canvas!
       if (!unlocked) {
         const parent = nodeMap.get(node.requires);
         showToast(`Reach Level ${node.unlockLevel} in ${parent?.title} to unlock.`);
         return;
       }
-      selectedNodeId = node.id;
-      selectedProblemId = node.problems[0]?.id ?? null;
-      refresherOpen = false;
-      lastResults = null;
-      renderAll();
-      if (node.problems.length > 0) {
-        drawerEl.classList.remove('closed');
-      }
+      openNode(node);
     });
 
     nodesEl.appendChild(g);
@@ -206,20 +269,20 @@ function renderSummaryBar() {
   if (!node) return;
 
   if (node.kind === 'center') {
-    summaryTitleEl.textContent = `${state.profile.ign || 'Dev'} — Center Identity`;
+    summaryTitleEl.textContent = `${state.profile.ign || 'Dev'} — Center Identity & Discipline Map`;
     summaryMetaEl.textContent = `Total Level of Mastery: ${calculateTotalMastery(BOARD_NODES, state)}`;
     summaryXpFillEl.style.width = '100%';
     lpBoostBtn.disabled = true;
-    toggleDrawerBtn.disabled = true;
+    toggleDrawerBtn.disabled = false;
     return;
   }
 
   const info = getLevelInfo(state.nodeXp[node.id] ?? 0);
   summaryTitleEl.textContent = `${node.title} — Level ${info.level}`;
-  summaryMetaEl.textContent = `${info.intoLevel} / ${info.span} XP (${info.progressPct}%) · ${node.problems.length} challenge(s)`;
+  summaryMetaEl.textContent = `${info.intoLevel} / ${info.span} XP (${info.progressPct}%) · ${node.quizzes.length} quiz · ${node.problems.length} code`;
   summaryXpFillEl.style.width = `${info.progressPct}%`;
   lpBoostBtn.disabled = !canUseLearningPoint(node.id, state);
-  toggleDrawerBtn.disabled = node.problems.length === 0;
+  toggleDrawerBtn.disabled = false;
 }
 
 function runInWorker(code, fnName, tests) {
@@ -246,16 +309,120 @@ function runInWorker(code, fnName, tests) {
 
 function renderDrawer() {
   const node = nodeMap.get(selectedNodeId);
-  if (!node || node.problems.length === 0) {
-    drawerEl.classList.add('closed');
-    return;
-  }
+  if (!node) return;
 
   drawerNodeTitleEl.textContent = node.title;
   drawerNodeSubEl.textContent = node.parentMastery
     ? `Feeds XP to itself + ${nodeMap.get(node.parentMastery)?.shortLabel}`
     : node.description;
 
+  // Update mode tabs
+  for (const btn of modeTabsEl.querySelectorAll('.mode-tab')) {
+    const m = btn.dataset.mode;
+    btn.classList.toggle('active', m === drawerMode);
+    if (m === 'quiz') btn.disabled = node.quizzes.length === 0;
+    if (m === 'code') btn.disabled = node.problems.length === 0;
+  }
+
+  // Sub-tabs (only for quiz or code)
+  if (drawerMode === 'lecture') {
+    challengeTabsEl.classList.add('hidden');
+    renderLectureView(node);
+    return;
+  }
+
+  if (drawerMode === 'quiz') {
+    challengeTabsEl.classList.remove('hidden');
+    renderQuizView(node);
+    return;
+  }
+
+  challengeTabsEl.classList.remove('hidden');
+  renderCodeView(node);
+}
+
+function renderLectureView(node) {
+  const hasQuiz = node.quizzes.length > 0;
+  const hasCode = node.problems.length > 0;
+  const nextLabel = hasQuiz ? 'Proceed to Quiz →' : hasCode ? 'Proceed to Code Challenge →' : null;
+
+  const defaultLecture = `
+    <h3>${node.title}</h3>
+    <p>${node.description}</p>
+    <div class="lecture-callout">Full interactive lecture content for <strong>${node.title}</strong> is ready to be expanded as you explore this branch.</div>
+  `;
+
+  challengeBodyEl.innerHTML = `
+    <div class="lecture-card">
+      ${node.lecture ?? defaultLecture}
+    </div>
+    ${nextLabel ? `<button id="proceed-btn" class="btn btn-primary">${nextLabel}</button>` : ''}
+  `;
+
+  document.getElementById('proceed-btn')?.addEventListener('click', () => {
+    drawerMode = hasQuiz ? 'quiz' : 'code';
+    renderDrawer();
+  });
+}
+
+function renderQuizView(node) {
+  challengeTabsEl.innerHTML = '';
+  for (const q of node.quizzes) {
+    const btn = document.createElement('button');
+    const solved = Boolean(state.solvedProblems[q.id]);
+    btn.className = `tab-btn ${q.id === selectedQuizId ? 'active' : ''} ${solved ? 'solved' : ''}`;
+    btn.textContent = q.title;
+    btn.addEventListener('click', () => {
+      selectedQuizId = q.id;
+      selectedQuizOption = null;
+      renderQuizView(node);
+    });
+    challengeTabsEl.appendChild(btn);
+  }
+
+  const quiz = node.quizzes.find((q) => q.id === selectedQuizId) ?? node.quizzes[0];
+  if (!quiz) return;
+
+  const isSolved = Boolean(state.solvedProblems[quiz.id]);
+  const xpReward = calculateProblemXp({ tier: quiz.tier, isFirstClear: !isSolved });
+
+  challengeBodyEl.innerHTML = `
+    <div class="problem-header">
+      <h3>${quiz.title}</h3>
+      <span class="badge">Quiz · +${xpReward} XP</span>
+    </div>
+    <p class="problem-desc">${quiz.question}</p>
+    <div class="quiz-options">
+      ${quiz.options
+        .map(
+          (opt, idx) =>
+            `<button class="quiz-option ${selectedQuizOption === idx ? 'selected' : ''}" data-idx="${idx}">${opt}</button>`
+        )
+        .join('')}
+    </div>
+    <button id="submit-quiz-btn" class="btn btn-primary" ${selectedQuizOption === null ? 'disabled' : ''}>Submit Answer</button>
+    <div id="quiz-feedback"></div>
+  `;
+
+  for (const optBtn of challengeBodyEl.querySelectorAll('.quiz-option')) {
+    optBtn.addEventListener('click', () => {
+      selectedQuizOption = Number(optBtn.dataset.idx);
+      renderQuizView(node);
+    });
+  }
+
+  document.getElementById('submit-quiz-btn').addEventListener('click', () => {
+    const fb = document.getElementById('quiz-feedback');
+    if (selectedQuizOption === quiz.correctIndex) {
+      fb.innerHTML = `<div class="test-case pass">Correct! ${quiz.explanation}</div>`;
+      awardNodeXp(node, quiz.id, xpReward, 'Quiz passed!');
+    } else {
+      fb.innerHTML = `<div class="test-case fail">Not quite—re-read the Lecture tab and try again!</div>`;
+    }
+  });
+}
+
+function renderCodeView(node) {
   challengeTabsEl.innerHTML = '';
   for (const prob of node.problems) {
     const btn = document.createElement('button');
@@ -266,7 +433,7 @@ function renderDrawer() {
       selectedProblemId = prob.id;
       refresherOpen = false;
       lastResults = null;
-      renderDrawer();
+      renderCodeView(node);
     });
     challengeTabsEl.appendChild(btn);
   }
@@ -301,7 +468,7 @@ function renderDrawer() {
 
   document.getElementById('refresher-btn').addEventListener('click', () => {
     refresherOpen = !refresherOpen;
-    renderDrawer();
+    renderCodeView(node);
   });
 
   document.getElementById('run-btn').addEventListener('click', async () => {
@@ -315,29 +482,7 @@ function renderDrawer() {
     renderTestResults(outcome);
 
     if (outcome.ok) {
-      const gainedXp = calculateProblemXp({ tier: problem.tier, isFirstClear: !isSolved });
-      const nextNodeXp = {
-        ...state.nodeXp,
-        [node.id]: (state.nodeXp[node.id] ?? 0) + gainedXp,
-      };
-      // Albion dual-XP feed: also feed parent Mastery node!
-      if (node.parentMastery) {
-        nextNodeXp[node.parentMastery] = (nextNodeXp[node.parentMastery] ?? 0) + gainedXp;
-      }
-
-      const today = new Date().toISOString().slice(0, 10);
-      const earnedDailyLp = state.lastLpDate !== today ? 1 : 0;
-
-      state = {
-        ...state,
-        nodeXp: nextNodeXp,
-        solvedProblems: { ...state.solvedProblems, [problem.id]: true },
-        learningPoints: state.learningPoints + earnedDailyLp,
-        lastLpDate: earnedDailyLp ? today : state.lastLpDate,
-      };
-      saveState(state);
-      renderAll();
-      showToast(`Passed! +${gainedXp} XP${node.parentMastery ? ' (Dual-fed Mastery!)' : ''}`);
+      awardNodeXp(node, problem.id, xpReward, 'Passed!');
     }
 
     runBtn.disabled = false;
@@ -366,27 +511,40 @@ function renderAll() {
   renderTopStats();
   renderBoard();
   renderSummaryBar();
-  renderDrawer();
+  if (!drawerEl.classList.contains('closed')) {
+    renderDrawer();
+  }
 }
 
-// Smooth Pan & Zoom Events
+// Smooth Pan & Zoom Events (works anywhere, even starting on a node!)
 viewportEl.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('.board-node')) return;
-  dragging = true;
-  viewportEl.classList.add('dragging');
-  dragStart = { x: e.clientX - cam.x, y: e.clientY - cam.y };
+  pointerDown = true;
+  hasDragged = false;
+  pointerStart = { x: e.clientX, y: e.clientY };
+  camStart = { x: cam.x, y: cam.y };
 });
 
 window.addEventListener('pointermove', (e) => {
-  if (!dragging) return;
-  cam.x = e.clientX - dragStart.x;
-  cam.y = e.clientY - dragStart.y;
-  applyCamera();
+  if (!pointerDown) return;
+  const dx = e.clientX - pointerStart.x;
+  const dy = e.clientY - pointerStart.y;
+  if (!hasDragged && Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
+    hasDragged = true;
+    viewportEl.classList.add('dragging');
+  }
+  if (hasDragged) {
+    cam.x = camStart.x + dx;
+    cam.y = camStart.y + dy;
+    applyCamera();
+  }
 });
 
 window.addEventListener('pointerup', () => {
-  dragging = false;
+  pointerDown = false;
   viewportEl.classList.remove('dragging');
+  setTimeout(() => {
+    hasDragged = false;
+  }, 0);
 });
 
 viewportEl.addEventListener(
@@ -394,7 +552,7 @@ viewportEl.addEventListener(
   (e) => {
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.1 : 0.9;
-    cam.scale = Math.min(2.2, Math.max(0.55, +(cam.scale * factor).toFixed(2)));
+    cam.scale = Math.min(2.2, Math.max(0.5, +(cam.scale * factor).toFixed(2)));
     applyCamera();
   },
   { passive: false }
@@ -405,16 +563,28 @@ document.getElementById('zoom-in-btn').addEventListener('click', () => {
   applyCamera();
 });
 document.getElementById('zoom-out-btn').addEventListener('click', () => {
-  cam.scale = Math.max(0.55, +(cam.scale * 0.85).toFixed(2));
+  cam.scale = Math.max(0.5, +(cam.scale * 0.85).toFixed(2));
   applyCamera();
 });
-document.getElementById('center-btn').addEventListener('click', () => {
-  cam = { x: 0, y: 0, scale: 1 };
-  applyCamera();
-});
+document.getElementById('center-btn').addEventListener('click', centerWholeBoard);
 
-// Topbar & Drawer Controls
-toggleDrawerBtn.addEventListener('click', () => drawerEl.classList.toggle('closed'));
+// Mode & Drawer Controls
+for (const btn of modeTabsEl.querySelectorAll('.mode-tab')) {
+  btn.addEventListener('click', () => {
+    if (btn.disabled) return;
+    drawerMode = btn.dataset.mode;
+    renderDrawer();
+  });
+}
+
+toggleDrawerBtn.addEventListener('click', () => {
+  if (drawerEl.classList.contains('closed')) {
+    const node = nodeMap.get(selectedNodeId);
+    if (node) openNode(node);
+  } else {
+    drawerEl.classList.add('closed');
+  }
+});
 document.getElementById('close-drawer-btn').addEventListener('click', () => drawerEl.classList.add('closed'));
 
 lpBoostBtn.addEventListener('click', () => {
@@ -445,6 +615,8 @@ document.getElementById('pdf-book-btn').addEventListener('click', () => openPrin
 document.getElementById('reset-btn').addEventListener('click', () => {
   state = resetState();
   onboardingModal.classList.remove('hidden');
+  drawerEl.classList.add('closed');
+  centerWholeBoard();
   renderAll();
 });
 
@@ -459,9 +631,8 @@ onboardingForm.addEventListener('submit', (e) => {
   };
   saveState(state);
   selectedNodeId = startId;
-  selectedProblemId = nodeMap.get(startId)?.problems[0]?.id ?? null;
   onboardingModal.classList.add('hidden');
-  focusOnNode(startId);
+  centerWholeBoard();
   renderAll();
 });
 
@@ -469,7 +640,6 @@ onboardingForm.addEventListener('submit', (e) => {
 renderBackgroundDecor();
 if (!state.profile.ign) {
   onboardingModal.classList.remove('hidden');
-} else {
-  focusOnNode(selectedNodeId);
 }
+centerWholeBoard();
 renderAll();

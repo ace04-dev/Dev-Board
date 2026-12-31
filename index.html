@@ -12,13 +12,13 @@
       <span class="blossom-dot" aria-hidden="true"></span>
       <div>
         <h1>Dev Board <span class="muted" id="header-ign">· Unbound</span></h1>
-        <p class="subtitle">Radial Developer Destiny Board</p>
+        <p class="subtitle">Lecture-First Radial Developer Destiny Board</p>
       </div>
     </div>
 
     <div class="stats-bar">
       <div class="stat-pill">
-        <span class="stat-label">Mastery Power</span>
+        <span class="stat-label">Level of Mastery</span>
         <strong id="total-mastery">0</strong>
       </div>
       <div class="stat-pill" title="Earned daily on first clear. Boost any node >= 20% to the next level.">
@@ -26,7 +26,7 @@
         <strong id="lp-count">3</strong>
       </div>
       <div class="stat-pill">
-        <span class="stat-label">Solved</span>
+        <span class="stat-label">Completed</span>
         <strong id="solved-count">0 / 0</strong>
       </div>
       <button id="export-btn" class="btn btn-ghost" title="Download local save file (.json)">Export</button>
@@ -40,7 +40,6 @@
   </header>
 
   <main class="workspace">
-    <!-- Full-bleed Radial Destiny Board -->
     <section class="board-stage" id="board-stage" aria-label="Radial Destiny Board">
       <div class="board-hud-top">
         <div class="board-legend">
@@ -50,22 +49,22 @@
         </div>
         <div class="zoom-controls">
           <button id="zoom-out-btn" class="btn btn-ghost" title="Zoom out">−</button>
-          <button id="center-btn" class="btn btn-ghost" title="Center on your IGN">Center</button>
+          <button id="center-btn" class="btn btn-ghost" title="Center entire Destiny Board">Center</button>
           <button id="zoom-in-btn" class="btn btn-ghost" title="Zoom in">+</button>
         </div>
       </div>
 
       <div class="board-viewport" id="board-viewport">
-        <svg id="board-svg" viewBox="-820 -680 1640 1360" preserveAspectRatio="xMidYMid meet">
+        <svg id="board-svg" viewBox="-1050 -860 2100 1720" preserveAspectRatio="xMidYMid meet">
           <defs>
             <radialGradient id="blossom-aura" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="#e8a8b8" stop-opacity="0.16" />
-              <stop offset="45%" stop-color="#8fa895" stop-opacity="0.06" />
-              <stop offset="100%" stop-color="#141716" stop-opacity="0" />
+              <stop offset="45%" stop-color="#8fa895" stop-opacity="0.07" />
+              <stop offset="100%" stop-color="#131615" stop-opacity="0" />
             </radialGradient>
           </defs>
           <g id="board-camera">
-            <circle cx="0" cy="0" r="620" fill="url(#blossom-aura)" />
+            <circle cx="0" cy="0" r="880" fill="url(#blossom-aura)" />
             <g id="board-petals"></g>
             <g id="board-rings"></g>
             <g id="board-edges"></g>
@@ -76,27 +75,33 @@
 
       <div id="node-summary-bar" class="node-summary-bar">
         <div>
-          <span id="summary-title" class="summary-title">Drag to pan · Scroll to zoom · Click any node</span>
-          <span id="summary-meta" class="summary-meta">Select a branch to view mastery and challenges</span>
+          <span id="summary-title" class="summary-title">Drag anywhere to pan · Scroll to zoom · Click any node</span>
+          <span id="summary-meta" class="summary-meta">Select a branch to read its lecture, take quizzes, and solve challenges</span>
         </div>
         <div class="summary-actions">
           <div class="xp-bar-wrap">
             <div id="summary-xp-fill" class="xp-bar-fill" style="width: 0%"></div>
           </div>
           <button id="lp-boost-btn" class="btn btn-blossom" disabled>Use 1 LP Boost</button>
-          <button id="toggle-drawer-btn" class="btn btn-primary" disabled>Open Challenges</button>
+          <button id="toggle-drawer-btn" class="btn btn-primary" disabled>Open Lecture &amp; Practice</button>
         </div>
       </div>
     </section>
 
-    <!-- Slide-out Challenge & Code Runner Drawer -->
-    <aside class="runner-drawer" id="runner-drawer" aria-label="Challenge Runner">
+    <!-- Slide-over Lecture, Quiz & Code Runner Drawer -->
+    <aside class="runner-drawer closed" id="runner-drawer" aria-label="Lecture and Practice">
       <div class="drawer-header">
         <div>
-          <h2 id="drawer-node-title">Node Challenges</h2>
+          <h2 id="drawer-node-title">Node</h2>
           <p id="drawer-node-sub" class="muted-small"></p>
         </div>
         <button id="close-drawer-btn" class="btn btn-ghost">Close</button>
+      </div>
+
+      <div class="mode-tabs" id="mode-tabs">
+        <button class="mode-tab active" data-mode="lecture">1. Lecture</button>
+        <button class="mode-tab" data-mode="quiz">2. Quiz</button>
+        <button class="mode-tab" data-mode="code">3. Code Challenge</button>
       </div>
 
       <div class="challenge-tabs" id="challenge-tabs"></div>
@@ -110,7 +115,7 @@
       <div class="modal-badge">Local-First Profile</div>
       <h2 id="onboard-title">Welcome to Dev Board</h2>
       <p class="modal-desc">
-        Everything is stored locally on your device. Enter your Developer IGN and pick your starting branch on the Destiny Board.
+        Your profile and progress stay locally on your device. Enter your Developer IGN and pick your starting branch.
       </p>
 
       <form id="onboarding-form" class="onboard-form">
@@ -120,14 +125,13 @@
         </label>
 
         <label class="field">
-          <span>Starting Path &amp; Language</span>
+          <span>Starting Path</span>
           <select id="start-path-select">
-            <option value="core_web">Web Development — Core Web (HTML + CSS + JS)</option>
-            <option value="web_frameworks">Web Development — Frameworks (TS / React / Svelte)</option>
-            <option value="web_php">Web Development — PHP</option>
-            <option value="back_python">Backend Engineering — Python</option>
-            <option value="back_rust">Backend Engineering — Rust</option>
-            <option value="data_sql">Data &amp; Databases — SQL</option>
+            <option value="web_dev">Web Development (HTML + CSS + JS / PHP / Frameworks)</option>
+            <option value="linux">Linux &amp; Terminal (Basics · apt · xbps · pacman)</option>
+            <option value="backend">Backend Engineering (Python · Rust · Node · Go · C#)</option>
+            <option value="game_dev">Game Development (2D Canvas · Godot · Unity)</option>
+            <option value="data_db">Data &amp; Databases (SQL · Algorithms)</option>
           </select>
         </label>
 
