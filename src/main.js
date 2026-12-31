@@ -25,6 +25,7 @@ const totalAssessments = BOARD_NODES.filter((n) => Boolean(n.assessment)).length
 let state = loadState();
 let selectedNodeId = state.profile.startingNodeId || 'web_dev';
 let drawerMode = 'lecture'; // 'lecture' | 'assessment'
+let activeLectureLevelIndex = null;
 let currentLecturePage = 0;
 let activeLevelIndex = null;
 let currentSetIndex = 0; // 0 = MCQ, 1 = Identification, 2 = 3-Col Web IDE
@@ -257,6 +258,7 @@ function awardXpAndMarkSolved(node, xpGain, newlySolvedIds, markNodeSolved = fal
 function openNode(node) {
   selectedNodeId = node.id;
   drawerMode = 'lecture';
+  activeLectureLevelIndex = null;
   currentLecturePage = 0;
   activeLevelIndex = null;
   currentSetIndex = 0;
@@ -379,6 +381,28 @@ function renderSummaryBar() {
   toggleDrawerBtn.disabled = false;
 }
 
+function getNodeLectureLevels(node) {
+  if (node.lectureLevels?.length) return node.lectureLevels;
+  if (node.lecturePages?.length) {
+    return [{ id: 'level1', group: 'Easy', label: node.title, pages: node.lecturePages }];
+  }
+  return [
+    {
+      id: 'level1',
+      group: 'Easy',
+      label: node.title,
+      pages: [
+        {
+          title: node.title,
+          html:
+            node.lecture ??
+            `<h3>${escapeHtml(node.title)}</h3><p>${escapeHtml(node.description)}</p><div class="lecture-callout">Lecture content for <strong>${escapeHtml(node.title)}</strong> can be added in <code>src/data/curriculum.json</code>.</div>`,
+        },
+      ],
+    },
+  ];
+}
+
 function getNodeLevels(node) {
   if (node.levels?.length) return node.levels;
   if (node.assessment) return [{ id: 'level1', label: 'Level 1', ...node.assessment }];
@@ -434,8 +458,18 @@ function renderDrawer() {
   }
 
   if (drawerMode === 'lecture') {
-    setNavEl.classList.add('hidden');
-    renderLectureView(node);
+    const lecLevels = getNodeLectureLevels(node);
+    if (lecLevels.length === 1 && activeLectureLevelIndex === null) {
+      activeLectureLevelIndex = 0;
+    }
+    if (activeLectureLevelIndex === null) {
+      setNavEl.classList.add('hidden');
+      renderLectureLevelPicker(node, lecLevels);
+      return;
+    }
+    setNavEl.classList.remove('hidden');
+    selectLevelBtn.classList.toggle('hidden', lecLevels.length <= 1);
+    renderLectureView(node, lecLevels);
     return;
   }
 
@@ -450,25 +484,66 @@ function renderDrawer() {
   renderAssessmentView(node);
 }
 
-function renderLectureView(node) {
+function renderLectureLevelPicker(node, lecLevels) {
+  const groups = [...new Set(lecLevels.map((l) => l.group || 'Easy'))];
+  challengeBodyEl.innerHTML = `
+    <div class="set-header">
+      <h3>Select Lecture Level</h3>
+      <span class="badge">${lecLevels.length} Levels</span>
+    </div>
+    <div class="set-direction">Choose a lesson level to read. Easy levels cover HTML, CSS, and JS basics; Intermediate covers layouts, DOM, and user input.</div>
+    ${groups
+      .map(
+        (grp) => `
+      <div class="muted-small" style="font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-top:6px;">${escapeHtml(grp)} Group</div>
+      <div class="level-picker-list">
+        ${lecLevels
+          .map((lvl, idx) => ({ lvl, idx }))
+          .filter((item) => (item.lvl.group || 'Easy') === grp)
+          .map(
+            ({ lvl, idx }) => `
+            <button class="level-card" data-leclidx="${idx}">
+              <div>
+                <div class="level-card-title">${escapeHtml(lvl.label)}</div>
+                <div class="level-card-sub">${lvl.pages.length} lecture page(s)</div>
+              </div>
+              <span class="badge">Read →</span>
+            </button>
+          `
+          )
+          .join('')}
+      </div>
+    `
+      )
+      .join('')}
+  `;
+
+  for (const card of challengeBodyEl.querySelectorAll('.level-card')) {
+    card.addEventListener('click', () => {
+      activeLectureLevelIndex = Number(card.dataset.leclidx);
+      currentLecturePage = 0;
+      renderDrawer();
+    });
+  }
+}
+
+function renderLectureView(node, lecLevels) {
   const hasAssessment = getNodeLevels(node).length > 0;
-  const pages = node.lecturePages ?? [
-    {
-      title: node.title,
-      html:
-        node.lecture ??
-        `<h3>${node.title}</h3><p>${node.description}</p><div class="lecture-callout">Lecture content for <strong>${node.title}</strong> can be added in <code>src/data/curriculum.json</code>.</div>`,
-    },
-  ];
+  const activeLec = lecLevels[activeLectureLevelIndex] ?? lecLevels[0];
+  const pages = activeLec.pages;
   const safePage = Math.min(currentLecturePage, pages.length - 1);
   currentLecturePage = safePage;
   const page = pages[safePage];
   const isLastPage = safePage >= pages.length - 1;
 
+  setIndicatorEl.textContent = `Level ${activeLectureLevelIndex + 1} · Page ${safePage + 1} / ${pages.length}`;
+  prevSetBtn.disabled = safePage === 0;
+  nextSetBtn.disabled = isLastPage;
+
   challengeBodyEl.innerHTML = `
     <div class="set-header">
-      <span class="badge">Lecture Page ${safePage + 1} / ${pages.length}</span>
-      <span class="muted-small">${page.title ?? ''}</span>
+      <span class="badge">${escapeHtml(activeLec.group || 'Easy')} · ${escapeHtml(activeLec.label)}</span>
+      <span class="muted-small">${escapeHtml(page.title ?? '')}</span>
     </div>
     <div class="lecture-card">${page.html}</div>
     <div class="editor-actions" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);">
@@ -486,14 +561,14 @@ function renderLectureView(node) {
   document.getElementById('prev-lec-btn')?.addEventListener('click', () => {
     if (currentLecturePage > 0) {
       currentLecturePage -= 1;
-      renderLectureView(node);
+      renderDrawer();
     }
   });
 
   document.getElementById('next-lec-btn')?.addEventListener('click', () => {
     if (currentLecturePage < pages.length - 1) {
       currentLecturePage += 1;
-      renderLectureView(node);
+      renderDrawer();
     }
   });
 
@@ -640,6 +715,53 @@ function evaluateWebProblemTests(problem, files) {
             { label: problem.testLabels[0], passed: t1, detail: t1 ? '#page-title color is #8fa895.' : 'Set #page-title { color: #8fa895; } in style.css.' },
             { label: problem.testLabels[1], passed: t2, detail: t2 ? '.profile-card background is #232826.' : 'Set background-color: #232826; on .profile-card.' },
             { label: problem.testLabels[2], passed: t3, detail: t3 ? '.profile-card padding >= 16px.' : 'Set padding: 16px; on .profile-card.' }
+          );
+        } else if (problem.id === 'cw4-prob-1') {
+          const row = doc.querySelector('.row');
+          const cs = row ? win.getComputedStyle(row) : null;
+          const t1 = Boolean(cs && cs.display === 'flex');
+          const t2 = Boolean(cs && parseFloat(cs.columnGap || cs.gap || '0') === 16);
+          results.push(
+            { label: problem.testLabels[0], passed: t1, detail: t1 ? '.row uses display: flex.' : 'Set display: flex; on .row.' },
+            { label: problem.testLabels[1], passed: t2, detail: t2 ? '.row has gap: 16px.' : 'Set gap: 16px; on .row.' }
+          );
+        } else if (problem.id === 'cw4-prob-2') {
+          const nav = doc.querySelector('.navbar');
+          const cs = nav ? win.getComputedStyle(nav) : null;
+          const t1 = Boolean(cs && cs.display === 'flex');
+          const t2 = Boolean(cs && cs.justifyContent === 'space-between');
+          const t3 = Boolean(cs && cs.alignItems === 'center');
+          results.push(
+            { label: problem.testLabels[0], passed: t1, detail: t1 ? '.navbar uses display: flex.' : 'Set display: flex; on .navbar.' },
+            { label: problem.testLabels[1], passed: t2, detail: t2 ? 'justify-content is space-between.' : 'Set justify-content: space-between; on .navbar.' },
+            { label: problem.testLabels[2], passed: t3, detail: t3 ? 'align-items is center.' : 'Set align-items: center; on .navbar.' }
+          );
+        } else if (problem.id === 'cw4-prob-3') {
+          const tags = doc.querySelector('.tags');
+          const cs = tags ? win.getComputedStyle(tags) : null;
+          const t1 = Boolean(cs && cs.display === 'flex');
+          const t2 = Boolean(cs && cs.flexWrap === 'wrap');
+          results.push(
+            { label: problem.testLabels[0], passed: t1, detail: t1 ? '.tags uses display: flex.' : 'Set display: flex; on .tags.' },
+            { label: problem.testLabels[1], passed: t2, detail: t2 ? '.tags has flex-wrap: wrap.' : 'Set flex-wrap: wrap; on .tags.' }
+          );
+        } else if (problem.id === 'cw4-prob-4') {
+          const grid = doc.querySelector('.grid');
+          const cs = grid ? win.getComputedStyle(grid) : null;
+          const t1 = Boolean(cs && cs.display === 'grid');
+          const t2 = Boolean(cs && parseFloat(cs.columnGap || cs.gap || '0') === 16);
+          results.push(
+            { label: problem.testLabels[0], passed: t1, detail: t1 ? '.grid uses display: grid.' : 'Set display: grid; on .grid.' },
+            { label: problem.testLabels[1], passed: t2, detail: t2 ? '.grid has gap: 16px.' : 'Set gap: 16px; on .grid.' }
+          );
+        } else if (problem.id === 'cw4-prob-5') {
+          const stage = doc.querySelector('.stage');
+          const cs = stage ? win.getComputedStyle(stage) : null;
+          const t1 = Boolean(cs && cs.display === 'flex');
+          const t2 = Boolean(cs && cs.justifyContent === 'center' && cs.alignItems === 'center');
+          results.push(
+            { label: problem.testLabels[0], passed: t1, detail: t1 ? '.stage uses display: flex.' : 'Set display: flex; on .stage.' },
+            { label: problem.testLabels[1], passed: t2, detail: t2 ? '.stage centers .box.' : 'Set justify-content: center; and align-items: center; on .stage.' }
           );
         } else {
           // cw3-prob-1 (Level 3 full trio)
@@ -1140,12 +1262,24 @@ for (const btn of modeTabsEl.querySelectorAll('.mode-tab')) {
 }
 
 selectLevelBtn.addEventListener('click', () => {
-  activeLevelIndex = null;
-  currentSetIndex = 0;
+  if (drawerMode === 'lecture') {
+    activeLectureLevelIndex = null;
+    currentLecturePage = 0;
+  } else {
+    activeLevelIndex = null;
+    currentSetIndex = 0;
+  }
   renderDrawer();
 });
 
 prevSetBtn.addEventListener('click', () => {
+  if (drawerMode === 'lecture') {
+    if (currentLecturePage > 0) {
+      currentLecturePage -= 1;
+      renderDrawer();
+    }
+    return;
+  }
   if (currentSetIndex > 0) {
     currentSetIndex -= 1;
     renderDrawer();
@@ -1153,7 +1287,16 @@ prevSetBtn.addEventListener('click', () => {
 });
 nextSetBtn.addEventListener('click', () => {
   const node = nodeMap.get(selectedNodeId);
-  if (node && currentSetIndex < getTotalSets(node) - 1) {
+  if (!node) return;
+  if (drawerMode === 'lecture') {
+    const pages = getNodeLectureLevels(node)[activeLectureLevelIndex]?.pages ?? [];
+    if (currentLecturePage < pages.length - 1) {
+      currentLecturePage += 1;
+      renderDrawer();
+    }
+    return;
+  }
+  if (currentSetIndex < getTotalSets(node) - 1) {
     currentSetIndex += 1;
     renderDrawer();
   }
@@ -1247,6 +1390,7 @@ async function initApp() {
         const target = nodeMap.get(nodeId);
         if (!target) continue;
         if (content.lecturePages) target.lecturePages = content.lecturePages;
+        if (content.lectureLevels) target.lectureLevels = content.lectureLevels;
         if (content.levels) target.levels = content.levels;
         if (content.assessment) target.assessment = content.assessment;
       }

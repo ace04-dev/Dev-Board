@@ -28,21 +28,36 @@
         {
           "id": "wd-m1",
           "question": "In the café comparison, which part prepares the webpage before sending it to your phone?",
-          "options": ["The Browser", "The Server", "The CSS file", "The Monitor"],
+          "options": [
+            "The Browser",
+            "The Server",
+            "The CSS file",
+            "The Monitor"
+          ],
           "correctIndex": 1,
           "explanation": "The Server acts like the kitchen—it prepares and sends the webpage files to your browser."
         },
         {
           "id": "wd-m2",
           "question": "You want a button on your page to turn sage green and have rounded corners. Which building block handles that?",
-          "options": ["HTML", "CSS", "JavaScript", "PHP"],
+          "options": [
+            "HTML",
+            "CSS",
+            "JavaScript",
+            "PHP"
+          ],
           "correctIndex": 1,
           "explanation": "CSS controls visual appearance—colors, fonts, spacing, and rounded corners."
         },
         {
           "id": "wd-m3",
           "question": "When a user clicks \"Add to Cart\" and the counter changes from 0 to 1 without reloading the page, what made that happen?",
-          "options": ["HTML", "CSS", "JavaScript", "A PDF file"],
+          "options": [
+            "HTML",
+            "CSS",
+            "JavaScript",
+            "A PDF file"
+          ],
           "correctIndex": 2,
           "explanation": "JavaScript handles interactive actions and updates the page live when you click."
         },
@@ -76,31 +91,43 @@
         {
           "id": "wd-i1",
           "question": "Which building block acts as the skeleton that decides what headings, text, and buttons exist on a page?",
-          "acceptedAnswers": ["html"],
+          "acceptedAnswers": [
+            "html"
+          ],
           "explanation": "HTML defines the structure and elements of every webpage."
         },
         {
           "id": "wd-i2",
           "question": "In the café example, what do we call the customer’s app (like Chrome or Firefox) that displays the webpage?",
-          "acceptedAnswers": ["browser", "client"],
+          "acceptedAnswers": [
+            "browser",
+            "client"
+          ],
           "explanation": "The browser (also called the client) requests and displays webpages."
         },
         {
           "id": "wd-i3",
           "question": "Which building block handles the decoration—colors, spacing, and layout?",
-          "acceptedAnswers": ["css"],
+          "acceptedAnswers": [
+            "css"
+          ],
           "explanation": "CSS (Cascading Style Sheets) styles the page."
         },
         {
           "id": "wd-i4",
           "question": "Which language runs on the server (\"kitchen\") to prepare dynamic HTML before sending it?",
-          "acceptedAnswers": ["php"],
+          "acceptedAnswers": [
+            "php"
+          ],
           "explanation": "PHP executes on the server before sending the finished HTML."
         },
         {
           "id": "wd-i5",
           "question": "Which building block makes buttons react when you click them?",
-          "acceptedAnswers": ["javascript", "js"],
+          "acceptedAnswers": [
+            "javascript",
+            "js"
+          ],
           "explanation": "JavaScript brings interactivity to the page."
         }
       ]
@@ -149,21 +176,36 @@
           {
             "id": "cw1-m1",
             "question": "Which part of an HTML file holds visible elements like headings, paragraphs, and buttons?",
-            "options": ["<head>", "<body>", "<title>", "<style>"],
+            "options": [
+              "<head>",
+              "<body>",
+              "<title>",
+              "<style>"
+            ],
             "correctIndex": 1,
             "explanation": "The <body> tag contains all visible content shown on the webpage."
           },
           {
             "id": "cw1-m2",
             "question": "Which tag acts as a general-purpose box to group related elements like a name, bio, and button?",
-            "options": ["<div>", "<p>", "<h1>", "<title>"],
+            "options": [
+              "<div>",
+              "<p>",
+              "<h1>",
+              "<title>"
+            ],
             "correctIndex": 0,
             "explanation": "A <div> (division) is a container used to group related elements together."
           },
           {
             "id": "cw1-m3",
             "question": "In <p id=\"welcome\">Hello!</p>, what is id=\"welcome\" called?",
-            "options": ["A closing tag", "An attribute", "A CSS rule", "A JavaScript method"],
+            "options": [
+              "A closing tag",
+              "An attribute",
+              "A CSS rule",
+              "A JavaScript method"
+            ],
             "correctIndex": 1,
             "explanation": "Attributes attach extra information (like id or class) to an HTML element."
           },
@@ -197,31 +239,41 @@
           {
             "id": "cw1-i1",
             "question": "Which HTML tag creates the main heading of a webpage?",
-            "acceptedAnswers": ["h1"],
+            "acceptedAnswers": [
+              "h1"
+            ],
             "explanation": "<h1> creates the main heading."
           },
           {
             "id": "cw1-i2",
             "question": "Which HTML attribute groups multiple elements together so they can share the same styling?",
-            "acceptedAnswers": ["class"],
+            "acceptedAnswers": [
+              "class"
+            ],
             "explanation": "The class attribute assigns elements to a reusable group."
           },
           {
             "id": "cw1-i3",
             "question": "Which HTML tag inside <head> sets the name shown on the browser tab?",
-            "acceptedAnswers": ["title"],
+            "acceptedAnswers": [
+              "title"
+            ],
             "explanation": "The <title> tag sets the browser tab title."
           },
           {
             "id": "cw1-i4",
             "question": "Which HTML attribute provides alternative text for an image?",
-            "acceptedAnswers": ["alt"],
+            "acceptedAnswers": [
+              "alt"
+            ],
             "explanation": "The alt attribute provides alternative text for images."
           },
           {
             "id": "cw1-i5",
             "question": "Which HTML tag creates a clickable button?",
-            "acceptedAnswers": ["button"],
+            "acceptedAnswers": [
+              "button"
+            ],
             "explanation": "<button> creates a clickable button."
           }
         ],
@@ -234,7 +286,7 @@
             "prompt": "Using Lesson 1 (Pages 2 & 7), complete <code>index.html</code> with a proper HTML boilerplate:<br/><br/>1. Keep <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> (with a <code>&lt;title&gt;</code>), and <code>&lt;body&gt;</code>.<br/><br/>2. Inside <code>&lt;body&gt;</code>, add an <code>&lt;h1&gt;</code> heading saying <code>Welcome!</code> and a <code>&lt;p&gt;</code> paragraph saying <code>This is my first website.</code>",
             "expectedOutput": "A valid HTML document with a <title>, an <h1> reading \"Welcome!\", and a <p> reading \"This is my first website.\".",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>My First Website</title>\n</head>\n<body>\n  <!-- Add your <h1> and <p> tags below -->\n  \n</body>\n</html>"
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>My First Website</title>\n</head>\n<body>\n\n  <!-- Add your <h1> and <p> tags below -->\n  \n\n</body>\n</html>"
             },
             "testLabels": [
               "Test #1: <head> and <title> exist in index.html",
@@ -250,7 +302,7 @@
             "prompt": "Building on Problem 1's tags, now add containers, <code>id</code>, and <code>class</code>:<br/><br/>1. Inside <code>&lt;body&gt;</code>, add <code>&lt;h1 id=\"page-title\"&gt;Student Profile&lt;/h1&gt;</code>.<br/><br/>2. Add a <code>&lt;div class=\"profile-card\"&gt;</code> container holding an <code>&lt;h2&gt;</code> (any name), a <code>&lt;p&gt;</code> (any bio), and a <code>&lt;button&gt;View Profile&lt;/button&gt;</code>.",
             "expectedOutput": "An <h1 id=\"page-title\"> plus a <div class=\"profile-card\"> box containing an <h2>, <p>, and <button>.",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Student Profile</title>\n</head>\n<body>\n  <!-- Add #page-title and .profile-card below -->\n  \n</body>\n</html>"
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Student Profile</title>\n</head>\n<body>\n\n  <!-- Add #page-title and .profile-card below -->\n  \n\n</body>\n</html>"
             },
             "testLabels": [
               "Test #1: <h1 id=\"page-title\"> exists inside <body>",
@@ -258,7 +310,8 @@
               "Test #3: .profile-card contains <h2>, <p>, and <button>"
             ]
           }
-        ]
+        ],
+        "group": "Easy"
       },
       {
         "id": "level2",
@@ -267,21 +320,36 @@
           {
             "id": "cw2-m1",
             "question": "In style.css, which symbol must come before an ID name like page-title?",
-            "options": [".", "#", "$", "@"],
+            "options": [
+              ".",
+              "#",
+              "$",
+              "@"
+            ],
             "correctIndex": 1,
             "explanation": "CSS uses # to target an id (#page-title)."
           },
           {
             "id": "cw2-m2",
             "question": "In style.css, how do you target all elements with class=\"profile-card\"?",
-            "options": ["#profile-card", ".profile-card", "profile-card", "@profile-card"],
+            "options": [
+              "#profile-card",
+              ".profile-card",
+              "profile-card",
+              "@profile-card"
+            ],
             "correctIndex": 1,
             "explanation": "CSS uses a period (.) to target a class (.profile-card)."
           },
           {
             "id": "cw2-m3",
             "question": "Which CSS property changes the fill color behind an element's content?",
-            "options": ["color", "background-color", "font-size", "padding"],
+            "options": [
+              "color",
+              "background-color",
+              "font-size",
+              "padding"
+            ],
             "correctIndex": 1,
             "explanation": "background-color sets the background fill, while color sets text color."
           }
@@ -291,19 +359,25 @@
           {
             "id": "cw2-i1",
             "question": "Which CSS property sets the text color of a heading?",
-            "acceptedAnswers": ["color"],
+            "acceptedAnswers": [
+              "color"
+            ],
             "explanation": "The color property changes text color."
           },
           {
             "id": "cw2-i2",
             "question": "Which CSS property adds inner spacing between content and the border?",
-            "acceptedAnswers": ["padding"],
+            "acceptedAnswers": [
+              "padding"
+            ],
             "explanation": "padding adds inner space inside an element."
           },
           {
             "id": "cw2-i3",
             "question": "Which CSS property adds outer spacing outside an element's border?",
-            "acceptedAnswers": ["margin"],
+            "acceptedAnswers": [
+              "margin"
+            ],
             "explanation": "margin creates outer space around an element."
           }
         ],
@@ -316,7 +390,7 @@
             "prompt": "Connect <code>index.html</code> and <code>style.css</code> using exact hex colors:<br/>1. In <code>style.css</code>, target <code>#page-title</code> and set <code>color: #8fa895;</code>.<br/>2. Target <code>.profile-card</code> and set <code>background-color: #232826;</code>, <code>color: #e7ede9;</code>, and <code>padding: 16px;</code>.",
             "expectedOutput": "A sage-green (#8fa895) heading above a charcoal (#232826) profile card with 16px inner padding.",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Styled Profile</title>\n</head>\n<body>\n  <h1 id=\"page-title\">Welcome!</h1>\n  <div class=\"profile-card\">\n    <h2>Maria</h2>\n    <p>IT Student</p>\n  </div>\n</body>\n</html>",
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Styled Profile</title>\n</head>\n<body>\n\n  <h1 id=\"page-title\">Welcome!</h1>\n  <div class=\"profile-card\">\n    <h2>Maria</h2>\n    <p>IT Student</p>\n  </div>\n\n</body>\n</html>",
               "style.css": "/* Style #page-title and .profile-card below */\n"
             },
             "testLabels": [
@@ -325,7 +399,8 @@
               "Test #3: .profile-card has padding >= 16px"
             ]
           }
-        ]
+        ],
+        "group": "Easy"
       },
       {
         "id": "level3",
@@ -346,14 +421,24 @@
           {
             "id": "cw3-m2",
             "question": "Which property updates the plain text inside a paragraph element?",
-            "options": ["textContent", "backgroundColor", "href", "src"],
+            "options": [
+              "textContent",
+              "backgroundColor",
+              "href",
+              "src"
+            ],
             "correctIndex": 0,
             "explanation": "element.textContent changes the text inside an element."
           },
           {
             "id": "cw3-m3",
             "question": "Which method attaches a click handler to a button element?",
-            "options": ["addEventListener(\"click\", fn)", "setColor(\"click\")", "getElementById(\"click\")", "onPaint(fn)"],
+            "options": [
+              "addEventListener(\"click\", fn)",
+              "setColor(\"click\")",
+              "getElementById(\"click\")",
+              "onPaint(fn)"
+            ],
             "correctIndex": 0,
             "explanation": "addEventListener(\"click\", fn) runs fn when the user clicks the button."
           }
@@ -363,13 +448,17 @@
           {
             "id": "cw3-i1",
             "question": "Which global JavaScript object represents the current webpage?",
-            "acceptedAnswers": ["document"],
+            "acceptedAnswers": [
+              "document"
+            ],
             "explanation": "The document object represents the loaded webpage."
           },
           {
             "id": "cw3-i2",
             "question": "Which event name fires when a user clicks a button?",
-            "acceptedAnswers": ["click"],
+            "acceptedAnswers": [
+              "click"
+            ],
             "explanation": "The click event fires on button press."
           }
         ],
@@ -382,7 +471,7 @@
             "prompt": "Connect all 3 files:<br/>1. In <code>style.css</code>, give <code>#goBtn</code> <code>background-color: #8fa895;</code>.<br/>2. In <code>script.js</code>, add a click listener on <code>btn</code> that sets <code>statusEl.textContent = 'Active!';</code>.",
             "expectedOutput": "Clicking the sage-green (#8fa895) \"Activate\" button changes \"Waiting\" to \"Active!\".",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Status Button</title>\n</head>\n<body>\n  <div class=\"box\">\n    <p id=\"status\">Waiting</p>\n    <button id=\"goBtn\">Activate</button>\n  </div>\n</body>\n</html>",
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Status Button</title>\n</head>\n<body>\n\n  <div class=\"box\">\n    <p id=\"status\">Waiting</p>\n    <button id=\"goBtn\">Activate</button>\n  </div>\n\n</body>\n</html>",
               "style.css": ".box {\n  font-family: sans-serif;\n  padding: 16px;\n}\n\n#goBtn {\n  padding: 8px 14px;\n  cursor: pointer;\n}",
               "script.js": "const btn = document.getElementById('goBtn');\nconst statusEl = document.getElementById('status');\n\n// Add click listener below\n"
             },
@@ -391,6 +480,361 @@
               "Test #2: #goBtn background-color is #8fa895",
               "Test #3: Clicking #goBtn updates #status to \"Active!\""
             ]
+          }
+        ],
+        "group": "Easy"
+      },
+      {
+        "id": "level4",
+        "group": "Intermediate",
+        "label": "Level 4: Flexbox & Grid",
+        "mcq": [
+          {
+            "id": "cw4-m1",
+            "question": "Which CSS property turns a container into a Flexbox layout?",
+            "options": [
+              "display: grid;",
+              "display: flex;",
+              "position: flex;",
+              "layout: row;"
+            ],
+            "correctIndex": 1,
+            "explanation": "display: flex; enables Flexbox on the parent container."
+          },
+          {
+            "id": "cw4-m2",
+            "question": "In Flexbox, which property spaces items evenly along the main horizontal row?",
+            "options": [
+              "justify-content: space-between;",
+              "align-items: stretch;",
+              "padding: 10px;",
+              "font-weight: 700;"
+            ],
+            "correctIndex": 0,
+            "explanation": "justify-content controls alignment along the main axis."
+          },
+          {
+            "id": "cw4-m3",
+            "question": "Which CSS property adds uniform space between flex or grid children without extra margins?",
+            "options": [
+              "gap",
+              "border",
+              "z-index",
+              "opacity"
+            ],
+            "correctIndex": 0,
+            "explanation": "gap adds clean spacing between flex or grid items."
+          },
+          {
+            "id": "cw4-m4",
+            "question": "In CSS Grid, what does grid-template-columns: repeat(3, 1fr); create?",
+            "options": [
+              "3 rows of 1px",
+              "3 equal-width columns",
+              "1 column repeated 3 times vertically",
+              "A hidden grid"
+            ],
+            "correctIndex": 1,
+            "explanation": "1fr divides available width equally across 3 columns."
+          },
+          {
+            "id": "cw4-m5",
+            "question": "Which Flexbox property allows items to wrap onto a new line when space runs out?",
+            "options": [
+              "flex-wrap: wrap;",
+              "flex-break: true;",
+              "display: block;",
+              "overflow: wrap;"
+            ],
+            "correctIndex": 0,
+            "explanation": "flex-wrap: wrap; wraps overflowing items onto the next row."
+          },
+          {
+            "id": "cw4-m6",
+            "question": "Which property centers items vertically inside a horizontal flex row?",
+            "options": [
+              "align-items: center;",
+              "text-align: center;",
+              "margin: 0;",
+              "border-radius: 50%;"
+            ],
+            "correctIndex": 0,
+            "explanation": "align-items centers items along the cross axis."
+          }
+        ],
+        "identificationDirection": "Type the CSS property or value name (e.g. flex, gap, grid). Case-insensitive.",
+        "identification": [
+          {
+            "id": "cw4-i1",
+            "question": "Which display value creates a 1-dimensional flexible row or column layout?",
+            "acceptedAnswers": [
+              "flex"
+            ],
+            "explanation": "display: flex creates a Flexbox container."
+          },
+          {
+            "id": "cw4-i2",
+            "question": "Which display value creates a 2-dimensional rows-and-columns layout?",
+            "acceptedAnswers": [
+              "grid"
+            ],
+            "explanation": "display: grid creates a CSS Grid container."
+          },
+          {
+            "id": "cw4-i3",
+            "question": "Which CSS property sets spacing between flex or grid items?",
+            "acceptedAnswers": [
+              "gap"
+            ],
+            "explanation": "gap sets space between items."
+          },
+          {
+            "id": "cw4-i4",
+            "question": "Which CSS unit in Grid represents one fraction of the available space?",
+            "acceptedAnswers": [
+              "fr",
+              "1fr"
+            ],
+            "explanation": "fr stands for fractional unit."
+          },
+          {
+            "id": "cw4-i5",
+            "question": "Which Flexbox property aligns items along the cross axis?",
+            "acceptedAnswers": [
+              "alignitems"
+            ],
+            "explanation": "align-items aligns along the cross axis."
+          },
+          {
+            "id": "cw4-i6",
+            "question": "Which Flexbox property aligns items along the main axis?",
+            "acceptedAnswers": [
+              "justifycontent"
+            ],
+            "explanation": "justify-content aligns along the main axis."
+          }
+        ],
+        "webChallenges": [
+          {
+            "id": "cw4-prob-1",
+            "lockedLanguage": "HTML + CSS (Level 4 — Flexbox Row)",
+            "title": "Problem 1: Horizontal Card Row",
+            "xpReward": 55,
+            "prompt": "In <code>style.css</code>, make <code>.row</code> a Flexbox container with <code>display: flex;</code> and <code>gap: 16px;</code>.",
+            "expectedOutput": "All 3 cards sit side-by-side in a horizontal row with 16px gap.",
+            "files": {
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Flex Row</title>\n</head>\n<body>\n\n  <div class=\"row\">\n    <div class=\"card\">Card 1</div>\n    <div class=\"card\">Card 2</div>\n    <div class=\"card\">Card 3</div>\n  </div>\n\n</body>\n</html>",
+              "style.css": ".row {\n  /* Add display: flex; and gap: 16px; */\n\n}\n\n.card {\n  padding: 16px;\n  background-color: #232826;\n  color: #e7ede9;\n}\n"
+            },
+            "testLabels": [
+              "Test #1: .row has display: flex",
+              "Test #2: .row has gap: 16px"
+            ]
+          },
+          {
+            "id": "cw4-prob-2",
+            "lockedLanguage": "HTML + CSS (Level 4 — Navbar Space-Between)",
+            "title": "Problem 2: Centered Flex Navbar",
+            "xpReward": 55,
+            "prompt": "In <code>style.css</code>, give <code>.navbar</code> <code>display: flex;</code>, <code>justify-content: space-between;</code>, and <code>align-items: center;</code>.",
+            "expectedOutput": "Brand sits on the left and links sit on the right, vertically centered.",
+            "files": {
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Navbar</title>\n</head>\n<body>\n\n  <nav class=\"navbar\">\n    <span class=\"brand\">DevBoard</span>\n    <button>Login</button>\n  </nav>\n\n</body>\n</html>",
+              "style.css": ".navbar {\n  padding: 12px 20px;\n  background-color: #1b1f1d;\n  color: #e7ede9;\n\n  /* Add flex, justify-content, align-items */\n}\n"
+            },
+            "testLabels": [
+              "Test #1: .navbar has display: flex",
+              "Test #2: justify-content is space-between",
+              "Test #3: align-items is center"
+            ]
+          },
+          {
+            "id": "cw4-prob-3",
+            "lockedLanguage": "HTML + CSS (Level 4 — Responsive Wrap)",
+            "title": "Problem 3: Wrapping Tag Cloud",
+            "xpReward": 55,
+            "prompt": "In <code>style.css</code>, set <code>.tags</code> to <code>display: flex;</code>, <code>flex-wrap: wrap;</code>, and <code>gap: 10px;</code>.",
+            "expectedOutput": "Tags wrap cleanly to the next line with 10px spacing.",
+            "files": {
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Tags</title>\n</head>\n<body>\n\n  <div class=\"tags\">\n    <span>HTML</span>\n    <span>CSS</span>\n    <span>JavaScript</span>\n    <span>PHP</span>\n  </div>\n\n</body>\n</html>",
+              "style.css": ".tags {\n  /* Add flex, flex-wrap: wrap, and gap: 10px */\n\n}\n"
+            },
+            "testLabels": [
+              "Test #1: .tags has display: flex",
+              "Test #2: .tags has flex-wrap: wrap"
+            ]
+          },
+          {
+            "id": "cw4-prob-4",
+            "lockedLanguage": "HTML + CSS (Level 4 — 3-Column CSS Grid)",
+            "title": "Problem 4: 3-Column Dashboard Grid",
+            "xpReward": 65,
+            "prompt": "In <code>style.css</code>, give <code>.grid</code> <code>display: grid;</code>, <code>grid-template-columns: repeat(3, 1fr);</code>, and <code>gap: 16px;</code>.",
+            "expectedOutput": "Items are arranged in 3 equal columns with 16px gap.",
+            "files": {
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Grid</title>\n</head>\n<body>\n\n  <div class=\"grid\">\n    <div>1</div>\n    <div>2</div>\n    <div>3</div>\n    <div>4</div>\n  </div>\n\n</body>\n</html>",
+              "style.css": ".grid {\n  /* Add display: grid, grid-template-columns, and gap */\n\n}\n"
+            },
+            "testLabels": [
+              "Test #1: .grid has display: grid",
+              "Test #2: .grid has gap: 16px"
+            ]
+          },
+          {
+            "id": "cw4-prob-5",
+            "lockedLanguage": "HTML + CSS (Level 4 — Perfect Centering)",
+            "title": "Problem 5: Center Box Vertically & Horizontally",
+            "xpReward": 65,
+            "prompt": "In <code>style.css</code>, center <code>.box</code> inside <code>.stage</code> using <code>display: flex;</code>, <code>justify-content: center;</code>, and <code>align-items: center;</code>.",
+            "expectedOutput": ".box is centered both horizontally and vertically inside .stage.",
+            "files": {
+              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Center</title>\n</head>\n<body>\n\n  <div class=\"stage\">\n    <div class=\"box\">Centered</div>\n  </div>\n\n</body>\n</html>",
+              "style.css": ".stage {\n  height: 220px;\n  background-color: #141716;\n  color: #e7ede9;\n\n  /* Center .box here */\n}\n"
+            },
+            "testLabels": [
+              "Test #1: .stage has display: flex",
+              "Test #2: justify-content and align-items are center"
+            ]
+          }
+        ]
+      }
+    ],
+    "lectureLevels": [
+      {
+        "id": "level1",
+        "group": "Easy",
+        "label": "Level 1 — HTML Fundamentals",
+        "pages": [
+          {
+            "title": "1. First, what is HTML?",
+            "html": "<h3>1. First, What Is HTML?</h3><p>Imagine you're building a house. Before you can paint the walls, install windows, or decorate the rooms, you need to build the actual structure of the house. Websites work in a similar way.</p><p>A website has three important technologies:</p><ul><li><strong>HTML</strong> – Creates the structure and content of a website.</li><li><strong>CSS</strong> – Controls how the website looks, such as colors, sizes, spacing, and positioning.</li><li><strong>JavaScript</strong> – Makes the website interactive and capable of responding to user actions.</li></ul><table class=\"lec-table\"><tr><th>Technology</th><th>Real-world comparison</th></tr><tr><td>HTML</td><td>The structure of a house</td></tr><tr><td>CSS</td><td>Paint, decorations, and interior design</td></tr><tr><td>JavaScript</td><td>Electricity, switches, and automated systems</td></tr></table><p><strong>Important:</strong> HTML does not normally handle visual design or complicated interactions. Its primary responsibility is to describe the content and structure of the page.</p>"
+          },
+          {
+            "title": "2. What exactly is an HTML element?",
+            "html": "<h3>2. What Exactly Is an HTML Element?</h3><p>An HTML element is one of the building blocks of a webpage. For example:</p><pre class=\"lec-code\">&lt;p&gt;Hello, welcome to my website!&lt;/p&gt;</pre><ul><li><code>&lt;p&gt;</code> – The <strong>opening tag</strong>. Tells the browser a paragraph begins here.</li><li><code>Hello, welcome to my website!</code> – The actual content.</li><li><code>&lt;/p&gt;</code> – The <strong>closing tag</strong>. Tells the browser the paragraph ends here.</li></ul><p>Other common HTML elements:</p><ul><li><strong>Heading:</strong> <code>&lt;h1&gt;My First Website&lt;/h1&gt;</code> (main heading)</li><li><strong>Paragraph:</strong> <code>&lt;p&gt;This is my first paragraph.&lt;/p&gt;</code></li><li><strong>Button:</strong> <code>&lt;button&gt;Click Me&lt;/button&gt;</code></li><li><strong>Division (div):</strong> <code>&lt;div&gt;This is a container.&lt;/div&gt;</code> — think of a <code>div</code> as a box that groups related elements together (like a person's name, description, and button inside one profile box).</li></ul>"
+          },
+          {
+            "title": "3. What is an HTML attribute?",
+            "html": "<h3>3. What Is an HTML Attribute?</h3><p>An attribute provides additional information about an HTML element. Suppose we have:</p><pre class=\"lec-code\">&lt;p id=\"welcome\"&gt;Hello!&lt;/p&gt;</pre><p>Notice the additional part: <code>id=\"welcome\"</code>. This is an attribute:</p><ul><li><code>id</code> – The name of the attribute.</li><li><code>welcome</code> – The value assigned to that attribute.</li></ul><p>Think of attributes as additional labels or instructions attached to HTML elements. Common attributes include <code>src</code> (image location), <code>href</code> (link destination), <code>alt</code> (image description), <code>id</code> (unique identifier), and <code>class</code> (reusable group).</p>"
+          },
+          {
+            "title": "4. Understanding ID (Unique Name)",
+            "html": "<h3>4. Understanding ID: Giving an Element a Unique Name</h3><p>Imagine you're inside a classroom with 30 students, and each student has a unique student ID number. Even if two students share a name, their ID identifies them individually.</p><pre class=\"lec-code\">&lt;p id=\"status\"&gt;Waiting...&lt;/p&gt;</pre><p>JavaScript can locate this exact element using:</p><pre class=\"lec-code\">document.getElementById(\"status\")</pre><ul><li><code>document</code> – Refers to the current webpage.</li><li><code>getElementById()</code> – Searches for an element using its ID.</li></ul><p>CSS can also target an ID using the <strong>hash (<code>#</code>)</strong> symbol:</p><pre class=\"lec-code\">#status { color: green; }</pre><p><strong>Rule:</strong> An ID should be unique within the same HTML document—never give two elements the same ID.</p>"
+          },
+          {
+            "title": "5. Understanding CLASS (Reusable Group)",
+            "html": "<h3>5. Understanding CLASS: Giving Elements a Reusable Group Name</h3><p>Suppose you're building 10 profile cards that should share the same background color, border, and spacing. Instead of writing 10 separate IDs, assign them all the same <code>class</code>:</p><pre class=\"lec-code\">&lt;div class=\"profile-card\"&gt;John&lt;/div&gt;\n&lt;div class=\"profile-card\"&gt;Maria&lt;/div&gt;</pre><p>In CSS, target a class using a <strong>period (<code>.</code>)</strong>:</p><pre class=\"lec-code\">.profile-card { background-color: lightblue; }</pre><p><strong>Can one element have multiple classes?</strong> Yes! Write them separated by a space: <code>&lt;div class=\"profile-card featured\"&gt;John&lt;/div&gt;</code>.</p>"
+          },
+          {
+            "title": "6. ID vs CLASS: The Actual Difference",
+            "html": "<h3>6. ID vs CLASS: Putting It Together</h3><table class=\"lec-table\"><tr><th>ID</th><th>Class</th></tr><tr><td>Identifies one particular element</td><td>Groups elements together</td></tr><tr><td>Should be unique per page</td><td>Can be reused</td></tr><tr><td>CSS uses <code>#</code></td><td>CSS uses <code>.</code></td></tr><tr><td>JS uses <code>getElementById()</code></td><td>JS uses <code>getElementsByClassName()</code></td></tr></table><div class=\"lecture-callout\"><strong>Remember:</strong> IDs and classes don't automatically style or animate anything—they simply give CSS and JavaScript a way to find and target elements.</div>"
+          },
+          {
+            "title": "7. Let's See Everything Working Together",
+            "html": "<h3>7. Complete Webpage Boilerplate</h3><p>Every real HTML file starts with <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> (page title &amp; metadata), and <code>&lt;body&gt;</code> (visible content):</p><pre class=\"lec-code\">&lt;!DOCTYPE html&gt;\n&lt;html&gt;\n&lt;head&gt;\n  &lt;title&gt;My First Website&lt;/title&gt;\n  &lt;style&gt;\n    #page-title { color: blue; }\n    .profile-card { background-color: lightgray; padding: 15px; }\n  &lt;/style&gt;\n&lt;/head&gt;\n&lt;body&gt;\n  &lt;h1 id=\"page-title\"&gt;Welcome!&lt;/h1&gt;\n  &lt;div class=\"profile-card\"&gt;\n    &lt;h2&gt;John&lt;/h2&gt;\n    &lt;p&gt;IT Student&lt;/p&gt;\n  &lt;/div&gt;\n  &lt;button id=\"goBtn\"&gt;Click Me&lt;/button&gt;\n  &lt;script&gt;\n    document.getElementById(\"goBtn\").addEventListener(\"click\", () =&gt; {\n      document.getElementById(\"page-title\").textContent = \"Hello, Developer!\";\n    });\n  &lt;/script&gt;\n&lt;/body&gt;\n&lt;/html&gt;</pre>"
+          },
+          {
+            "title": "8. Important Things to Remember",
+            "html": "<h3>8. Recap Before Your Assessment</h3><ol><li><strong>HTML</strong> handles structure &amp; content (<code>&lt;head&gt;</code>, <code>&lt;body&gt;</code>, <code>&lt;h1&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;button&gt;</code>, <code>&lt;div&gt;</code>).</li><li><strong>Attributes</strong> add extra info (<code>id</code>, <code>class</code>, <code>src</code>, <code>href</code>, <code>alt</code>).</li><li><strong>ID</strong> is unique (<code>#</code> in CSS, <code>getElementById()</code> in JS).</li><li><strong>Class</strong> is reusable (<code>.</code> in CSS, can have multiple space-separated classes).</li></ol><div class=\"lecture-callout\"><strong>Assessment Levels:</strong> Start with <strong>Level 1 (HTML Only)</strong>. Completing Level 1 to 100% unlocks <strong>Level 2 (HTML + CSS)</strong>, and Level 2 unlocks <strong>Level 3 (HTML + CSS + JS)</strong>!</div>"
+          }
+        ]
+      },
+      {
+        "id": "level2",
+        "group": "Easy",
+        "label": "Level 2 — Connecting HTML & CSS",
+        "pages": [
+          {
+            "title": "Part 1: Why We Need CSS",
+            "html": "<h3>1. What Happens When We Only Use HTML?</h3>\n<p>In Level 1, we learned that HTML creates the structure of a webpage—headings, paragraphs, and buttons. With HTML alone, everything uses the browser's plain default look.</p>\n<p><strong>CSS (Cascading Style Sheets)</strong> controls the visual appearance and layout of HTML elements: dark backgrounds, white text, rounded corners, spacing, and cards beside each other.</p>\n<pre class=\"lec-code\">h1 {\n  color: blue;\n  font-size: 40px;\n}</pre>\n<p>Notice: CSS doesn't replace HTML. HTML creates the elements; CSS styles them.</p>"
+          },
+          {
+            "title": "Part 2: Creating & Connecting style.css",
+            "html": "<h3>2. Separating Files &amp; Using &lt;link&gt;</h3>\n<p>Keep your HTML in <code>index.html</code> and your CSS in <code>style.css</code>. Connect them inside the <code>&lt;head&gt;</code> section using <code>&lt;link&gt;</code>:</p>\n<pre class=\"lec-code\">&lt;!DOCTYPE html&gt;\n&lt;html&gt;\n&lt;head&gt;\n  &lt;title&gt;My Website&lt;/title&gt;\n  &lt;link rel=\"stylesheet\" href=\"style.css\"&gt;\n&lt;/head&gt;\n&lt;body&gt;\n  &lt;h1&gt;Welcome to My Website&lt;/h1&gt;\n&lt;/body&gt;\n&lt;/html&gt;</pre>\n<ul><li><code>rel=\"stylesheet\"</code> tells the browser the file is CSS.</li><li><code>href=\"style.css\"</code> (or <code>css/style.css</code> if inside a folder) tells the browser where to find it.</li><li><code>head</code> = page info &amp; resources; <code>body</code> = visible content.</li></ul>"
+          },
+          {
+            "title": "Part 3: CSS Syntax & Selectors",
+            "html": "<h3>3. Selectors, Properties &amp; Values</h3>\n<p>A CSS rule has a <strong>selector</strong>, curly brackets <code>{ }</code>, and declarations (<code>property: value;</code>):</p>\n<pre class=\"lec-code\">h1 {\n  color: blue;\n  font-size: 40px;\n  background-color: lightgray;\n}</pre>\n<ul><li><strong>Tag selector:</strong> <code>p { color: green; }</code> styles all paragraphs.</li><li><strong>ID selector (<code>#</code>):</strong> <code>#main-title { color: blue; }</code> styles one unique ID.</li><li><strong>Class selector (<code>.</code>):</strong> <code>.primary-button { background-color: blue; }</code> styles a reusable group.</li><li><strong>Combined / Descendant:</strong> <code>h1, h2 { color: darkblue; }</code> or <code>.profile-card p { color: gray; }</code>.</li></ul>"
+          },
+          {
+            "title": "Part 4: Colors & Typography",
+            "html": "<h3>4. Color, Background &amp; Fonts</h3>\n<ul><li><code>color</code> changes <strong>text</strong> color; <code>background-color</code> changes the <strong>background</strong>.</li><li>Formats: Color names (<code>red</code>), HEX (<code>#ff0000</code>, <code>#8fa895</code>), or RGB (<code>rgb(255, 0, 0)</code>).</li><li><code>font-size: 40px;</code> sets size; <code>font-family: Arial, sans-serif;</code> sets font; <code>font-weight: 700;</code> makes text bold; <code>text-align: center;</code> centers text.</li></ul>"
+          },
+          {
+            "title": "Part 5: The CSS Box Model",
+            "html": "<h3>5. Content, Padding, Border &amp; Margin</h3>\n<p>Every HTML element is a rectangular box with four layers:</p>\n<ul><li><strong>Content:</strong> The text or image inside.</li><li><strong>Padding:</strong> Space <em>inside</em> the element between content and border (<code>padding: 20px;</code>).</li><li><strong>Border:</strong> The outline around the element (<code>border: 2px solid black;</code>).</li><li><strong>Margin:</strong> Space <em>outside</em> the border separating elements (<code>margin: 20px;</code>).</li><li><strong>Border Radius:</strong> Rounds corners (<code>border-radius: 10px;</code>, or <code>50%</code> for a circle).</li></ul>"
+          },
+          {
+            "title": "Part 6: Sizing, Buttons & Hover",
+            "html": "<h3>6. Width, Max-Width, Buttons &amp; :hover</h3>\n<pre class=\"lec-code\">.container {\n  width: 90%;\n  max-width: 1000px;\n}\n\n.my-button {\n  background-color: blue;\n  color: white;\n  padding: 12px 24px;\n  border: none;\n  border-radius: 8px;\n  cursor: pointer;\n  transition: background-color 0.3s ease;\n}\n\n.my-button:hover {\n  background-color: darkblue;\n}</pre>"
+          },
+          {
+            "title": "Part 7: Display, Images & Troubleshooting",
+            "html": "<h3>7. Display, Images &amp; DevTools</h3>\n<ul><li><code>display</code> values: <code>block</code> (new line), <code>inline</code> (same line), <code>inline-block</code>, <code>none</code> (hides element), <code>flex</code> (horizontal/flexible rows with <code>gap: 20px;</code>).</li><li><strong>Images:</strong> <code>&lt;img src=\"profile.jpg\" alt=\"My Photo\"&gt;</code> with <code>object-fit: cover;</code>.</li><li><strong>Troubleshooting:</strong> Press <strong>F12</strong> to open Developer Tools (Elements, Console, Network) if CSS isn't applying—check file paths, semicolons, and selectors!</li></ul>"
+          },
+          {
+            "title": "Part 8: Practical Personal Website",
+            "html": "<h3>8. Putting HTML &amp; CSS Together</h3>\n<pre class=\"lec-code\">body {\n  background-color: #e8edf3;\n  font-family: Arial, sans-serif;\n  margin: 0;\n}\n\n.profile-card {\n  background-color: white;\n  width: 300px;\n  padding: 25px;\n  margin: 30px auto;\n  border-radius: 12px;\n  border: 1px solid #d1d5db;\n}</pre>\n<div class=\"lecture-callout\"><strong>Next up:</strong> Level 3 teaches JavaScript—making buttons count clicks, toggle themes, and change HTML dynamically!</div>"
+          }
+        ]
+      },
+      {
+        "id": "level3",
+        "group": "Easy",
+        "label": "Level 3 — JavaScript Fundamentals",
+        "pages": [
+          {
+            "title": "1. Connecting JavaScript to HTML",
+            "html": "<h3>1. Connecting <code>script.js</code></h3>\n<p>Just as CSS lives in <code>style.css</code>, JavaScript lives in <code>script.js</code>. Connect it right before the closing <code>&lt;/body&gt;</code> tag so the HTML elements exist before your script searches for them:</p>\n<pre class=\"lec-code\">&lt;body&gt;\n  &lt;h1 id=\"title\"&gt;Hello&lt;/h1&gt;\n  &lt;button id=\"btn\"&gt;Click Me&lt;/button&gt;\n\n  &lt;script src=\"script.js\"&gt;&lt;/script&gt;\n&lt;/body&gt;</pre>"
+          },
+          {
+            "title": "2. Variables (let & const) & Functions",
+            "html": "<h3>2. Storing Data &amp; Reusable Actions</h3>\n<ul><li>Use <code>const</code> for values that don't get reassigned (like grabbing a button element): <code>const btn = document.getElementById('btn');</code></li><li>Use <code>let</code> for values that change (like a score or click counter): <code>let count = 0;</code></li><li>A <strong>function</strong> groups steps you can run whenever an event happens:</li></ul>\n<pre class=\"lec-code\">function sayHello() {\n  console.log('Hello Developer!');\n}</pre>"
+          },
+          {
+            "title": "3. Click Events & Counters",
+            "html": "<h3>3. Building a Click Counter</h3>\n<p>Combine <code>let</code>, <code>getElementById</code>, and <code>addEventListener('click', ...)</code> to increment a counter:</p>\n<pre class=\"lec-code\">let count = 0;\nconst btn = document.getElementById('incBtn');\nconst display = document.getElementById('count');\n\nbtn.addEventListener('click', () =&gt; {\n  count = count + 1;\n  display.textContent = count;\n});</pre>"
+          },
+          {
+            "title": "4. Changing & Toggling Colors",
+            "html": "<h3>4. Changing Body or Div Colors &amp; Toggles</h3>\n<p>JavaScript can change styles directly or toggle a CSS class:</p>\n<pre class=\"lec-code\">// Toggle a CSS class (e.g. .dark-mode { background: #141716; })\ndocument.getElementById('themeBtn').addEventListener('click', () =&gt; {\n  document.body.classList.toggle('dark-mode');\n});\n\n// Or toggle a div's background color directly\nconst box = document.getElementById('box');\nbox.style.backgroundColor = '#8fa895';</pre>"
+          }
+        ]
+      },
+      {
+        "id": "level4",
+        "group": "Intermediate",
+        "label": "Level 4 — Flexbox & CSS Grid",
+        "pages": [
+          {
+            "title": "1. Flexbox: 1D Rows & Columns",
+            "html": "<h3>1. Flexbox Basics</h3>\n<p>Add <code>display: flex;</code> to a parent container to arrange its children side-by-side in a row (or column with <code>flex-direction: column;</code>):</p>\n<pre class=\"lec-code\">.row {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 16px;\n}</pre>\n<ul><li><code>justify-content</code> aligns items along the main axis (<code>center</code>, <code>space-between</code>).</li><li><code>align-items</code> aligns items on the cross axis (<code>center</code>, <code>stretch</code>).</li><li><code>flex-wrap: wrap;</code> lets cards wrap onto the next line on small screens.</li></ul>"
+          },
+          {
+            "title": "2. CSS Grid: 2D Layouts",
+            "html": "<h3>2. CSS Grid Basics</h3>\n<p>Use <code>display: grid;</code> when you want structured rows <em>and</em> columns:</p>\n<pre class=\"lec-code\">.grid {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 16px;\n}</pre>\n<p><code>1fr</code> means \"1 fraction of the available space\", so <code>repeat(3, 1fr)</code> creates 3 equal columns!</p>"
+          }
+        ]
+      },
+      {
+        "id": "level5",
+        "group": "Intermediate",
+        "label": "Level 5 — DOM Manipulation",
+        "pages": [
+          {
+            "title": "1. Selecting & Creating DOM Elements",
+            "html": "<h3>1. DOM Manipulation</h3>\n<ul><li><code>document.querySelector('.card')</code> selects the first matching CSS selector.</li><li><code>document.createElement('li')</code> creates a brand-new element in memory.</li><li><code>parent.appendChild(child)</code> inserts it into the page, and <code>el.remove()</code> deletes it.</li></ul>\n<pre class=\"lec-code\">const item = document.createElement('li');\nitem.textContent = 'New Quest';\ndocument.getElementById('list').appendChild(item);</pre>"
+          }
+        ]
+      },
+      {
+        "id": "level6",
+        "group": "Intermediate",
+        "label": "Level 6 — User Input & Output",
+        "pages": [
+          {
+            "title": "1. Reading User Input & Validation",
+            "html": "<h3>1. Input Fields &amp; Outputting Results</h3>\n<p>Read what a user typed into an <code>&lt;input id=\"nameInput\"&gt;</code> using <code>.value</code> and <code>.trim()</code>:</p>\n<pre class=\"lec-code\">const input = document.getElementById('nameInput');\nconst out = document.getElementById('greeting');\n\ndocument.getElementById('saveBtn').addEventListener('click', () =&gt; {\n  const name = input.value.trim();\n  if (!name) {\n    out.textContent = 'Please enter your name.';\n    return;\n  }\n  out.textContent = 'Welcome, ' + name + '!';\n});</pre>"
           }
         ]
       }
@@ -425,7 +869,12 @@
         {
           "id": "fw-m2",
           "question": "What does TypeScript add to JavaScript?",
-          "options": ["3D graphics", "Type checking to catch typos and wrong data shapes early", "Server hosting", "Audio playback"],
+          "options": [
+            "3D graphics",
+            "Type checking to catch typos and wrong data shapes early",
+            "Server hosting",
+            "Audio playback"
+          ],
           "correctIndex": 1,
           "explanation": "TypeScript catches type mistakes before your code runs."
         },
@@ -444,7 +893,12 @@
         {
           "id": "fw-m4",
           "question": "In React, what triggers the screen to update automatically?",
-          "options": ["Updating state", "Renaming style.css", "Restarting the browser", "Adding comments"],
+          "options": [
+            "Updating state",
+            "Renaming style.css",
+            "Restarting the browser",
+            "Adding comments"
+          ],
           "correctIndex": 0,
           "explanation": "React re-renders components when their state changes."
         },
@@ -466,31 +920,42 @@
         {
           "id": "fw-i1",
           "question": "What do we call a reusable UI building block in React or Svelte?",
-          "acceptedAnswers": ["component"],
+          "acceptedAnswers": [
+            "component"
+          ],
           "explanation": "A component is a reusable UI unit."
         },
         {
           "id": "fw-i2",
           "question": "Which Microsoft language adds static types on top of JavaScript?",
-          "acceptedAnswers": ["typescript", "ts"],
+          "acceptedAnswers": [
+            "typescript",
+            "ts"
+          ],
           "explanation": "TypeScript adds static types to JS."
         },
         {
           "id": "fw-i3",
           "question": "In React, what is the data called that triggers a UI re-render when updated?",
-          "acceptedAnswers": ["state"],
+          "acceptedAnswers": [
+            "state"
+          ],
           "explanation": "Updating state triggers a re-render."
         },
         {
           "id": "fw-i4",
           "question": "Which framework compiles components at build time instead of shipping a large runtime?",
-          "acceptedAnswers": ["svelte"],
+          "acceptedAnswers": [
+            "svelte"
+          ],
           "explanation": "Svelte is a compiler-based UI framework."
         },
         {
           "id": "fw-i5",
           "question": "Which library popularized hooks and component-based UI?",
-          "acceptedAnswers": ["react"],
+          "acceptedAnswers": [
+            "react"
+          ],
           "explanation": "React popularized hooks and component trees."
         }
       ]
@@ -513,35 +978,60 @@
         {
           "id": "php-m1",
           "question": "How does every variable name start in PHP?",
-          "options": ["let", "var", "$", "@"],
+          "options": [
+            "let",
+            "var",
+            "$",
+            "@"
+          ],
           "correctIndex": 2,
           "explanation": "PHP variables always start with $."
         },
         {
           "id": "php-m2",
           "question": "Which function safely escapes user text before printing it in HTML?",
-          "options": ["htmlspecialchars()", "json_encode()", "trim()", "strlen()"],
+          "options": [
+            "htmlspecialchars()",
+            "json_encode()",
+            "trim()",
+            "strlen()"
+          ],
           "correctIndex": 0,
           "explanation": "htmlspecialchars() prevents XSS by escaping < and >."
         },
         {
           "id": "php-m3",
           "question": "Which superglobal holds data from an HTTP POST form?",
-          "options": ["$_FORM", "$_POST", "$_GET", "$_DATA"],
+          "options": [
+            "$_FORM",
+            "$_POST",
+            "$_GET",
+            "$_DATA"
+          ],
           "correctIndex": 1,
           "explanation": "$_POST stores POST form submissions."
         },
         {
           "id": "php-m4",
           "question": "Which keyword outputs text/HTML in PHP?",
-          "options": ["echo", "console", "say", "write"],
+          "options": [
+            "echo",
+            "console",
+            "say",
+            "write"
+          ],
           "correctIndex": 0,
           "explanation": "echo prints output to the HTML response."
         },
         {
           "id": "php-m5",
           "question": "What does \"View Page Source\" show on a PHP website?",
-          "options": ["Raw PHP code", "Only the final HTML/CSS/JS output", "Server passwords", "Nothing"],
+          "options": [
+            "Raw PHP code",
+            "Only the final HTML/CSS/JS output",
+            "Server passwords",
+            "Nothing"
+          ],
           "correctIndex": 1,
           "explanation": "PHP runs on the server, so browsers only receive HTML."
         }
@@ -551,31 +1041,41 @@
         {
           "id": "php-i1",
           "question": "Which PHP keyword prints text directly into the webpage?",
-          "acceptedAnswers": ["echo"],
+          "acceptedAnswers": [
+            "echo"
+          ],
           "explanation": "echo outputs text into the response."
         },
         {
           "id": "php-i2",
           "question": "Where does PHP code execute: on the browser or the server?",
-          "acceptedAnswers": ["server"],
+          "acceptedAnswers": [
+            "server"
+          ],
           "explanation": "PHP executes on the server."
         },
         {
           "id": "php-i3",
           "question": "What security attack injects malicious <script> tags if you forget htmlspecialchars?",
-          "acceptedAnswers": ["xss"],
+          "acceptedAnswers": [
+            "xss"
+          ],
           "explanation": "XSS (Cross-Site Scripting) injects scripts into pages."
         },
         {
           "id": "php-i4",
           "question": "Which HTTP method sends form data in $_POST?",
-          "acceptedAnswers": ["post"],
+          "acceptedAnswers": [
+            "post"
+          ],
           "explanation": "POST sends form data in the request body."
         },
         {
           "id": "php-i5",
           "question": "What file extension do PHP pages use?",
-          "acceptedAnswers": ["php"],
+          "acceptedAnswers": [
+            "php"
+          ],
           "explanation": "PHP files end with .php."
         }
       ]
