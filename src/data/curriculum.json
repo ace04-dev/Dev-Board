@@ -781,23 +781,63 @@
       {
         "id": "level3",
         "group": "Easy",
-        "label": "Level 3 — JavaScript Fundamentals",
+        "label": "Level 3 — JavaScript & DOM Manipulation",
         "pages": [
           {
-            "title": "1. Connecting JavaScript to HTML",
-            "html": "<h3>1. Connecting <code>script.js</code></h3>\n<p>Just as CSS lives in <code>style.css</code>, JavaScript lives in <code>script.js</code>. Connect it right before the closing <code>&lt;/body&gt;</code> tag so the HTML elements exist before your script searches for them:</p>\n<pre class=\"lec-code\">&lt;body&gt;\n  &lt;h1 id=\"title\"&gt;Hello&lt;/h1&gt;\n  &lt;button id=\"btn\"&gt;Click Me&lt;/button&gt;\n\n  &lt;script src=\"script.js\"&gt;&lt;/script&gt;\n&lt;/body&gt;</pre>"
+            "title": "Part 1: Three Core Web Technologies",
+            "html": "<h3>PART 1 — The Three Core Technologies</h3>\n<p>In this lesson, we learn how JavaScript communicates with HTML, interacts with CSS, responds to user actions, and updates webpage content dynamically—starting with zero assumptions.</p>\n<ul>\n  <li><strong>HTML — Structure:</strong> Defines what exists (headings, paragraphs, buttons, images, forms).</li>\n  <li><strong>CSS — Presentation:</strong> Defines how it looks (colors, fonts, spacing, layouts).</li>\n  <li><strong>JavaScript — Behavior:</strong> Defines what it does (clicks, calculations, dynamic content, validation).</li>\n</ul>\n<p>In a house: HTML builds walls and doors; CSS paints and arranges furniture; JavaScript makes switches turn on lights.</p>\n<pre class=\"lec-code\">&lt;!DOCTYPE html&gt;\n&lt;html lang=\"en\"&gt;\n&lt;head&gt;\n  &lt;meta charset=\"UTF-8\"&gt;\n  &lt;title&gt;My First Website&lt;/title&gt;\n&lt;/head&gt;\n&lt;body&gt;\n  &lt;h1&gt;Hello, World!&lt;/h1&gt;\n  &lt;p&gt;This is my first webpage.&lt;/p&gt;\n  &lt;button&gt;Click Me&lt;/button&gt;\n&lt;/body&gt;\n&lt;/html&gt;</pre>"
           },
           {
-            "title": "2. Variables (let & const) & Functions",
-            "html": "<h3>2. Storing Data &amp; Reusable Actions</h3>\n<ul><li>Use <code>const</code> for values that don't get reassigned (like grabbing a button element): <code>const btn = document.getElementById('btn');</code></li><li>Use <code>let</code> for values that change (like a score or click counter): <code>let count = 0;</code></li><li>A <strong>function</strong> groups steps you can run whenever an event happens:</li></ul>\n<pre class=\"lec-code\">function sayHello() {\n  console.log('Hello Developer!');\n}</pre>"
+            "title": "Part 2: What Is JavaScript?",
+            "html": "<h3>PART 2 — What Exactly Is JavaScript?</h3>\n<p>JavaScript is a programming language that adds behavior and instructions to websites.</p>\n<ul>\n  <li><code>console.log()</code> displays messages, numbers, or math results in the browser developer console for debugging.</li>\n  <li><code>alert()</code> displays a popup message box in the browser.</li>\n  <li><strong>Comments</strong> explain code and are ignored by the browser: <code>// single-line</code> or <code>/* multi-line */</code>.</li>\n</ul>\n<pre class=\"lec-code\">// Single-line comment\nconsole.log(\"Hello!\");\nconsole.log(10 + 20); // 30\n\n/* Multi-line comment */\nalert(\"Welcome to my website!\");</pre>"
           },
           {
-            "title": "3. Click Events & Counters",
-            "html": "<h3>3. Building a Click Counter</h3>\n<p>Combine <code>let</code>, <code>getElementById</code>, and <code>addEventListener('click', ...)</code> to increment a counter:</p>\n<pre class=\"lec-code\">let count = 0;\nconst btn = document.getElementById('incBtn');\nconst display = document.getElementById('count');\n\nbtn.addEventListener('click', () =&gt; {\n  count = count + 1;\n  display.textContent = count;\n});</pre>"
+            "title": "Part 3: Connecting JavaScript to HTML",
+            "html": "<h3>PART 3 — Three Ways to Connect JavaScript</h3>\n<ul>\n  <li><strong>1. Inline JS:</strong> <code>&lt;button onclick=\"alert('Hello!')\"&gt;Click Me&lt;/button&gt;</code> — mixes HTML with logic (avoid on larger projects).</li>\n  <li><strong>2. Internal JS:</strong> Writing a <code>&lt;script&gt;...&lt;/script&gt;</code> block inside your HTML file.</li>\n  <li><strong>3. External JS (Recommended):</strong> Keeping <code>index.html</code>, <code>css/style.css</code>, and <code>js/script.js</code> separate and linking with <code>defer</code>:</li>\n</ul>\n<pre class=\"lec-code\">&lt;head&gt;\n  &lt;link rel=\"stylesheet\" href=\"css/style.css\"&gt;\n  &lt;script src=\"js/script.js\" defer&gt;&lt;/script&gt;\n&lt;/head&gt;</pre>\n<p><strong>Why <code>defer</code> matters:</strong> It downloads <code>script.js</code> while reading HTML, then waits until all HTML elements exist before running the script.</p>"
           },
           {
-            "title": "4. Changing & Toggling Colors",
-            "html": "<h3>4. Changing Body or Div Colors &amp; Toggles</h3>\n<p>JavaScript can change styles directly or toggle a CSS class:</p>\n<pre class=\"lec-code\">// Toggle a CSS class (e.g. .dark-mode { background: #141716; })\ndocument.getElementById('themeBtn').addEventListener('click', () =&gt; {\n  document.body.classList.toggle('dark-mode');\n});\n\n// Or toggle a div's background color directly\nconst box = document.getElementById('box');\nbox.style.backgroundColor = '#8fa895';</pre>"
+            "title": "Part 4: Introduction to the DOM",
+            "html": "<h3>PART 4 — What Is the DOM?</h3>\n<p>When the browser loads your HTML, it builds an internal tree called the <strong>DOM (Document Object Model)</strong>: <code>document → html → head / body → h1, p, button</code>.</p>\n<p>Every HTML element becomes an object that JavaScript can read, style, add, remove, or update without reloading the page.</p>\n<pre class=\"lec-code\">// document represents the currently loaded webpage\nconsole.log(document.title);\nconsole.log(document.URL);</pre>"
+          },
+          {
+            "title": "Part 5: Selecting HTML Elements",
+            "html": "<h3>PART 5 — 5 Ways to Select Elements</h3>\n<table class=\"lec-table\">\n  <tr><th>Method</th><th>What it selects</th></tr>\n  <tr><td><code>getElementById(\"id\")</code></td><td>One element by ID</td></tr>\n  <tr><td><code>getElementsByClassName(\"cls\")</code></td><td>Collection by class (index starts at 0)</td></tr>\n  <tr><td><code>getElementsByTagName(\"h1\")</code></td><td>Collection by tag name</td></tr>\n  <tr><td><code>querySelector(\"#id / .cls\")</code></td><td>First matching CSS selector</td></tr>\n  <tr><td><code>querySelectorAll(\".item\")</code></td><td>All matching CSS selectors</td></tr>\n</table>\n<pre class=\"lec-code\">const title = document.querySelector(\"#main-title\");\nconst items = document.querySelectorAll(\".item\");\nitems.forEach(function(item) {\n  console.log(item);\n});</pre>"
+          },
+          {
+            "title": "Part 6: Changing HTML Content",
+            "html": "<h3>PART 6 — innerHTML, textContent &amp; .value</h3>\n<table class=\"lec-table\">\n  <tr><th>Feature</th><th>innerHTML</th><th>textContent</th></tr>\n  <tr><td>Interprets HTML tags</td><td>Yes</td><td>No (displays as text)</td></tr>\n  <tr><td>Safer for plain text</td><td>No (XSS risk)</td><td>Yes (Recommended)</td></tr>\n</table>\n<pre class=\"lec-code\">const message = document.querySelector(\"#message\");\nmessage.textContent = \"Hello from JavaScript!\";\n\n// For &lt;input&gt; fields, use .value instead of textContent:\nconst username = document.querySelector(\"#username\");\nusername.value = \"Developer\";</pre>"
+          },
+          {
+            "title": "Part 7: Changing CSS With JavaScript",
+            "html": "<h3>PART 7 — Dynamic Styles &amp; classList</h3>\n<p>CSS properties with hyphens become <strong>camelCase</strong> in JavaScript (<code>background-color → backgroundColor</code>, <code>font-size → fontSize</code>, <code>border-radius → borderRadius</code>).</p>\n<pre class=\"lec-code\">const box = document.querySelector(\"#box\");\nbox.style.backgroundColor = \"#263b30\";\nbox.style.color = \"white\";\nbox.style.padding = \"20px\";</pre>\n<p><strong>Better approach — <code>classList</code>:</strong></p>\n<pre class=\"lec-code\">title.classList.add(\"highlight\");\ntitle.classList.remove(\"highlight\");\ntitle.classList.toggle(\"highlight\"); // adds if missing, removes if present\ntitle.classList.contains(\"highlight\");</pre>"
+          },
+          {
+            "title": "Part 8: JavaScript Events",
+            "html": "<h3>PART 8 — Listening With addEventListener()</h3>\n<p>Events are browser occurrences: <code>click</code>, <code>dblclick</code>, <code>mouseenter</code>, <code>mouseleave</code>, <code>keydown</code>, <code>keyup</code>, <code>input</code>, <code>change</code>, <code>submit</code>, <code>load</code>.</p>\n<pre class=\"lec-code\">const button = document.querySelector(\"#colorButton\");\nbutton.addEventListener(\"click\", function() {\n  document.body.style.backgroundColor = \"#263b30\";\n});\n\n// Keyboard events pass an event object with event.key\ninput.addEventListener(\"keydown\", function(event) {\n  console.log(\"You pressed: \" + event.key);\n});</pre>"
+          },
+          {
+            "title": "Part 9: Forms & User Input",
+            "html": "<h3>PART 9 — Reading &amp; Validating User Input</h3>\n<p>Use <code>.value.trim()</code> to remove accidental spaces and <code>if / else</code> to prevent empty submissions, or <code>.value.length</code> for a live character counter:</p>\n<pre class=\"lec-code\">submitButton.addEventListener(\"click\", function() {\n  const username = nameInput.value.trim();\n  if (username === \"\") {\n    result.textContent = \"Please enter your name.\";\n  } else {\n    result.textContent = \"Welcome, \" + username + \"!\";\n  }\n});</pre>"
+          },
+          {
+            "title": "Part 10: Creating & Removing Elements",
+            "html": "<h3>PART 10 — createElement(), appendChild() &amp; remove()</h3>\n<pre class=\"lec-code\">const container = document.querySelector(\"#container\");\n\n// 1. Create element in memory\nconst heading = document.createElement(\"h1\");\nheading.textContent = \"Hello from JavaScript!\";\n\n// 2. Insert into the page\ncontainer.appendChild(heading);\n\n// 3. Remove an element later\nheading.remove();</pre>"
+          },
+          {
+            "title": "Part 11: Practical Mini-Projects",
+            "html": "<h3>PART 11 — Counter, Dark Mode &amp; To-Do List</h3>\n<p><strong>1. Interactive Counter:</strong></p>\n<pre class=\"lec-code\">let count = 0;\nincreaseButton.addEventListener(\"click\", function() {\n  count++;\n  countDisplay.textContent = count;\n});</pre>\n<p><strong>2. Dark Mode Toggle:</strong></p>\n<pre class=\"lec-code\">themeButton.addEventListener(\"click\", function() {\n  document.body.classList.toggle(\"dark-mode\");\n});</pre>\n<p><strong>3. To-Do List:</strong> Combines <code>taskInput.value.trim()</code>, <code>createElement(\"li\")</code>, a Delete button calling <code>newTask.remove()</code>, and <code>taskList.appendChild(newTask)</code>.</p>"
+          },
+          {
+            "title": "Part 12: Variables, Types & Functions",
+            "html": "<h3>PART 12 — JavaScript Building Blocks</h3>\n<ul>\n  <li><strong>Variables:</strong> Use <code>const</code> by default (cannot be reassigned); use <code>let</code> when values change (like <code>let score = 10;</code>).</li>\n  <li><strong>Data Types:</strong> String (<code>\"Ace\"</code>), Number (<code>21</code>), Boolean (<code>true</code>), Undefined, Null, Array (<code>[\"HTML\", \"CSS\", \"JS\"]</code>), Object (<code>{ name: \"Ace\" }</code>).</li>\n  <li><strong>Functions:</strong> Reusable blocks with parameters and <code>return</code> values:</li>\n</ul>\n<pre class=\"lec-code\">function addNumbers(a, b) {\n  return a + b;\n}\nconst result = addNumbers(10, 20); // 30</pre>"
+          },
+          {
+            "title": "Part 13–14: DevTools & Common Mistakes",
+            "html": "<h3>PART 13–14 — DevTools (F12) &amp; Beginner Mistakes</h3>\n<p>Press <strong>F12</strong> (or <code>Ctrl + Shift + I</code>) to inspect <strong>Elements</strong>, test commands in <strong>Console</strong>, debug in <strong>Sources</strong>, and check 404 file errors in <strong>Network</strong>.</p>\n<ul>\n  <li><strong>Mistake 1:</strong> Wrong relative file path (<code>js/script.js</code> vs <code>script.js</code>).</li>\n  <li><strong>Mistake 2:</strong> Forgetting <code>#</code> or <code>.</code> inside <code>querySelector(\"#page-title\")</code>.</li>\n  <li><strong>Mistake 3:</strong> Missing <code>defer</code> when putting <code>&lt;script&gt;</code> in <code>&lt;head&gt;</code>.</li>\n  <li><strong>Mistake 4–6:</strong> Misspelled variable names, forgetting <code>()</code> when calling a method, or calling <code>addEventListener</code> on a <code>null</code> selector.</li>\n</ul>"
+          },
+          {
+            "title": "Part 15–17: Complete Dashboard & Exercises",
+            "html": "<h3>PART 15–17 — Personal Dashboard, Roadmap &amp; Exercises</h3>\n<p>A complete Personal Dashboard combines <code>new Date().toDateString()</code>, <code>nameInput.value.trim()</code>, an array of daily messages cycling with <code>messageIndex++</code>, and <code>document.body.classList.toggle(\"dark-mode\")</code>.</p>\n<p><strong>Practice Checklist (Try Building These!):</strong></p>\n<ol>\n  <li>Text Changer &amp; 3-Button Background Changer</li>\n  <li>Personal Greeting Input &amp; Counter (+ / - / Reset)</li>\n  <li>Show/Hide Toggle &amp; Live Character Counter</li>\n  <li>To-Do List &amp; Complete Personal Dashboard</li>\n</ol>\n<div class=\"lecture-callout\"><strong>Next natural lesson:</strong> Conditions, Loops, Functions, Arrays, and Objects in Depth—plus Intermediate Flexbox/Grid &amp; DOM Manipulation!</div>"
           }
         ]
       },
