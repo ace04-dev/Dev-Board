@@ -1226,7 +1226,14 @@ function renderAssessmentView(node) {
             ${fileNames
               .map(
                 (fn) =>
-                  `<button class="file-tab ${fn === activeWebFile ? 'active' : ''}" data-file="${escapeHtml(fn)}">${escapeHtml(fn)}</button>`
+                  `<div class="file-tab ${fn === activeWebFile ? 'active' : ''}" data-file="${escapeHtml(fn)}">
+                    <span>${escapeHtml(fn)}</span>
+                    ${
+                      fileNames.length > 1
+                        ? `<button type="button" class="file-tab-close" data-del-file="${escapeHtml(fn)}" title="Delete ${escapeHtml(fn)}">×</button>`
+                        : ''
+                    }
+                  </div>`
               )
               .join('')}
             <button id="add-file-btn" class="add-file-btn" title="Add a new file to this problem folder">+ Add File</button>
@@ -1276,6 +1283,23 @@ function renderAssessmentView(node) {
   for (const tab of challengeBodyEl.querySelectorAll('.file-tab')) {
     tab.addEventListener('click', () => {
       activeWebFile = tab.dataset.file;
+      addFileOpen = false;
+      renderAssessmentView(node);
+    });
+  }
+
+  for (const delBtn of challengeBodyEl.querySelectorAll('.file-tab-close')) {
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const target = delBtn.dataset.delFile;
+      if (Object.keys(files).length <= 1) return;
+      delete files[target];
+      state.codeWorkspaces[problem.id] = files;
+      saveState(state);
+      if (activeWebFile === target) {
+        activeWebFile = Object.keys(files)[0];
+      }
+      addFileOpen = false;
       renderAssessmentView(node);
     });
   }
@@ -1544,7 +1568,14 @@ function renderSandbox() {
     ${names
       .map(
         (fn) =>
-          `<button class="file-tab ${fn === activeSandboxFile ? 'active' : ''}" data-sfile="${escapeHtml(fn)}">${escapeHtml(fn)}</button>`
+          `<div class="file-tab ${fn === activeSandboxFile ? 'active' : ''}" data-sfile="${escapeHtml(fn)}">
+            <span>${escapeHtml(fn)}</span>
+            ${
+              names.length > 1
+                ? `<button type="button" class="file-tab-close" data-del-sfile="${escapeHtml(fn)}" title="Delete ${escapeHtml(fn)}">×</button>`
+                : ''
+            }
+          </div>`
       )
       .join('')}
     <button id="sandbox-add-btn" class="add-file-btn">+ Add File</button>
@@ -1556,6 +1587,22 @@ function renderSandbox() {
   for (const tab of sandboxFileTabsEl.querySelectorAll('.file-tab')) {
     tab.addEventListener('click', () => {
       activeSandboxFile = tab.dataset.sfile;
+      sandboxAddRowEl.classList.add('hidden');
+      renderSandbox();
+    });
+  }
+
+  for (const delBtn of sandboxFileTabsEl.querySelectorAll('.file-tab-close')) {
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const target = delBtn.dataset.delSfile;
+      if (Object.keys(files).length <= 1) return;
+      delete files[target];
+      saveState(state);
+      if (activeSandboxFile === target) {
+        activeSandboxFile = Object.keys(files)[0];
+      }
+      sandboxAddRowEl.classList.add('hidden');
       renderSandbox();
     });
   }
