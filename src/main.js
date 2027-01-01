@@ -27,6 +27,8 @@ let selectedNodeId = state.profile.startingNodeId || 'web_dev';
 let drawerMode = 'lecture'; // 'lecture' | 'assessment'
 let activeLectureLevelIndex = null;
 let currentLecturePage = 0;
+let lecturePlaygroundOpen = false;
+const lecturePlaygroundDrafts = new Map(); // `${nodeId}:${lecId}:${pageIdx}` -> code
 let activeLevelIndex = null;
 let currentSetIndex = 0; // 0 = MCQ, 1 = Identification, 2 = 3-Col Web IDE
 let activeWebProblemIndex = 0;
@@ -260,6 +262,7 @@ function openNode(node) {
   drawerMode = 'lecture';
   activeLectureLevelIndex = null;
   currentLecturePage = 0;
+  lecturePlaygroundOpen = false;
   activeLevelIndex = null;
   currentSetIndex = 0;
   activeWebProblemIndex = 0;
@@ -527,6 +530,37 @@ function renderLectureLevelPicker(node, lecLevels) {
   }
 }
 
+function extractLectureSample(html) {
+  const temp = document.createElement('div');
+  temp.innerHTML = html;
+  const blocks = [...temp.querySelectorAll('pre.lec-code')];
+  if (blocks.length === 0) return null;
+  const code = blocks[0].textContent.trim();
+  const isHtml = /^</.test(code);
+  const isCssOnly = !isHtml && /\{[\s\S]*:[\s\S]*\}/.test(code) && !/\b(const|let|var|function|console|alert|document)\b/.test(code);
+  return {
+    code,
+    mode: isHtml ? 'html' : isCssOnly ? 'css' : 'js',
+  };
+}
+
+function runLectureJs(code) {
+  const logs = [];
+  const fakeConsole = {
+    log: (...args) => logs.push(args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ')),
+    warn: (...args) => logs.push('[warn] ' + args.map(String).join(' ')),
+    error: (...args) => logs.push('[error] ' + args.map(String).join(' ')),
+  };
+  const fakeAlert = (msg) => logs.push(`[alert] ${String(msg)}`);
+  try {
+    const fn = new Function('console', 'alert', code);
+    fn(fakeConsole, fakeAlert);
+    return logs.length > 0 ? logs.join('\n') : '(Ran with no console output)';
+  } catch (err) {
+    return `Error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
 function renderLectureView(node, lecLevels) {
   const hasAssessment = getNodeLevels(node).length > 0;
   const activeLec = lecLevels[activeLectureLevelIndex] ?? lecLevels[0];
@@ -535,6 +569,10 @@ function renderLectureView(node, lecLevels) {
   currentLecturePage = safePage;
   const page = pages[safePage];
   const isLastPage = safePage >= pages.length - 1;
+
+  const sample = extractLectureSample(page.html);
+  const draftKey = `${node.id}:${activeLec.id}:${safePage}`;
+  const editorCode = sample ? (lecturePlaygroundDrafts.get(draftKey) ?? sample.code) : '';
 
   setIndicatorEl.textContent = `Level ${activeLectureLevelIndex + 1} · Page ${safePage + 1} / ${pages.length}`;
   prevSetBtn.disabled = safePage === 0;
@@ -546,6 +584,34 @@ function renderLectureView(node, lecLevels) {
       <span class="muted-small">${escapeHtml(page.title ?? '')}</span>
     </div>
     <div class="lecture-card">${page.html}</div>
+    ${
+      sample
+        ? `
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="toggle-playground-btn" class="btn btn-blossom">${
+          lecturePlaygroundOpen ? 'Hide Code Playground ▼' : 'Try Code Playground ▲'
+        }</button>
+      </div>
+      <div id="lec-playground" class="lec-playground ${lecturePlaygroundOpen ? '' : 'hidden'}">
+        <div class="editor-actions">
+          <span class="muted-small">Playground (${sample.mode.toUpperCase()}) — edit &amp; test the sample</span>
+          <div style="display:flex;gap:6px;">
+            <button id="reset-playground-btn" class="btn btn-ghost">Reset</button>
+            <button id="run-playground-btn" class="btn btn-primary">Run Code</button>
+          </div>
+        </div>
+        <textarea id="lec-playground-editor" class="code-editor lec-playground-editor" spellcheck="false">${escapeHtml(
+          editorCode
+        )}</textarea>
+        ${
+          sample.mode === 'js'
+            ? `<div id="lec-console-out" class="lec-console-out">Click "Run Code" to see console output...</div>`
+            : `<iframe id="lec-preview-frame" class="preview-frame" title="Lecture Preview"></iframe>`
+        }
+      </div>
+    `
+        : ''
+    }
     <div class="editor-actions" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);">
       <button id="prev-lec-btn" class="btn btn-ghost" ${safePage === 0 ? 'disabled' : ''}>← Prev Page</button>
       ${
@@ -557,6 +623,59 @@ function renderLectureView(node, lecLevels) {
       }
     </div>
   `;
+
+  if (sample) {
+    const pgEditor = document.getElementById('lec-playground-editor');
+    const previewFrame = document.getElementById('lec-preview-frame');
+    const consoleOut = document.getElementById('lec-console-out');
+
+    const runPlayground = () => {
+      const val = pgEditor.value;
+      if (sample.mode === 'js') {
+        consoleOut.textContent = runLectureJs(val);
+      } else if (sample.mode === 'css') {
+        previewFrame.srcdoc = `<!DOCTYPE html><html><head><style>${val}</style></head><body><h1>Sample Heading</h1><p class="box">Sample paragraph / .box</p><button class="my-button primary-button">Sample Button</button></body></html>`;
+      } else {
+        previewFrame.srcdoc = val;
+      }
+    };
+
+    if (lecturePlaygroundOpen && sample.mode !== 'js') {
+      runPlayground();
+    }
+
+    document.getElementById('toggle-playground-btn').addEventListener('click', () => {
+      lecturePlaygroundOpen = !lecturePlaygroundOpen;
+      renderLectureView(node, lecLevels);
+    });
+
+    pgEditor.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = pgEditor.selectionStart;
+        const end = pgEditor.selectionEnd;
+        pgEditor.value = pgEditor.value.substring(0, s) + '  ' + pgEditor.value.substring(end);
+        pgEditor.selectionStart = pgEditor.selectionEnd = s + 2;
+        lecturePlaygroundDrafts.set(draftKey, pgEditor.value);
+      }
+    });
+
+    pgEditor.addEventListener('input', (e) => {
+      lecturePlaygroundDrafts.set(draftKey, e.target.value);
+    });
+
+    document.getElementById('run-playground-btn').addEventListener('click', runPlayground);
+
+    document.getElementById('reset-playground-btn').addEventListener('click', () => {
+      lecturePlaygroundDrafts.delete(draftKey);
+      pgEditor.value = sample.code;
+      if (sample.mode === 'js') {
+        consoleOut.textContent = 'Reset to sample code.';
+      } else {
+        runPlayground();
+      }
+    });
+  }
 
   document.getElementById('prev-lec-btn')?.addEventListener('click', () => {
     if (currentLecturePage > 0) {

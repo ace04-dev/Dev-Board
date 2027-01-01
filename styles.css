@@ -532,6 +532,52 @@ body {
   white-space: pre-wrap;
 }
 
+/* Slide-up Lecture Code Playground */
+.lec-playground {
+  border-top: 1px solid var(--border);
+  background: #151917;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: slideUpFade 0.2s ease-out;
+}
+
+.lec-playground.hidden {
+  display: none;
+}
+
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lec-playground-editor {
+  min-height: 120px;
+  font-size: 0.8rem;
+}
+
+.lec-console-out {
+  background: #0d0f0e;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  color: var(--sage-bright);
+  min-height: 46px;
+  max-height: 130px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
 .level-bar {
   display: flex;
   flex-wrap: wrap;
