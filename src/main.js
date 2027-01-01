@@ -1757,7 +1757,20 @@ lpBoostBtn.addEventListener('click', () => {
   const node = nodeMap.get(selectedNodeId);
   if (!node || !canUseLearningPoint(node.id, state)) return;
   const before = getUnlockedSet(state);
+  const prevXp = state.nodeXp[node.id] ?? 0;
   state = applyLearningPoint(node.id, state);
+  const gainedXp = Math.max(0, (state.nodeXp[node.id] ?? 0) - prevXp);
+
+  if (gainedXp > 0) {
+    let ancestorId = node.requires;
+    const visited = new Set([node.id]);
+    while (ancestorId && ancestorId !== 'center' && !visited.has(ancestorId)) {
+      visited.add(ancestorId);
+      state.nodeXp[ancestorId] = (state.nodeXp[ancestorId] ?? 0) + gainedXp;
+      ancestorId = nodeMap.get(ancestorId)?.requires;
+    }
+  }
+
   saveState(state);
   const after = getUnlockedSet(state);
   const newlyUnlocked = BOARD_NODES.filter((n) => after.has(n.id) && !before.has(n.id));
