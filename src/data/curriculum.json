@@ -286,7 +286,7 @@
             "prompt": "Using Lesson 1 (Pages 2 & 7), complete <code>index.html</code> with a proper HTML boilerplate:<br/><br/>1. Keep <code>&lt;!DOCTYPE html&gt;</code>, <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> (with a <code>&lt;title&gt;</code>), and <code>&lt;body&gt;</code>.<br/><br/>2. Inside <code>&lt;body&gt;</code>, add an <code>&lt;h1&gt;</code> heading saying <code>Welcome!</code> and a <code>&lt;p&gt;</code> paragraph saying <code>This is my first website.</code>",
             "expectedOutput": "A valid HTML document with a <title>, an <h1> reading \"Welcome!\", and a <p> reading \"This is my first website.\".",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>My First Website</title>\n</head>\n<body>\n\n  <!-- Add your <h1> and <p> tags below -->\n  \n\n</body>\n</html>"
+              "index.html": "<!DOCTYPE html>\n<html>\n\n<head>\n  <title>My First Website</title>\n</head>\n\n<body>\n\n  <!-- Add your <h1> and <p> tags below -->\n  \n\n</body>\n\n</html>"
             },
             "testLabels": [
               "Test #1: <head> and <title> exist in index.html",
@@ -302,7 +302,7 @@
             "prompt": "Building on Problem 1's tags, now add containers, <code>id</code>, and <code>class</code>:<br/><br/>1. Inside <code>&lt;body&gt;</code>, add <code>&lt;h1 id=\"page-title\"&gt;Student Profile&lt;/h1&gt;</code>.<br/><br/>2. Add a <code>&lt;div class=\"profile-card\"&gt;</code> container holding an <code>&lt;h2&gt;</code> (any name), a <code>&lt;p&gt;</code> (any bio), and a <code>&lt;button&gt;View Profile&lt;/button&gt;</code>.",
             "expectedOutput": "An <h1 id=\"page-title\"> plus a <div class=\"profile-card\"> box containing an <h2>, <p>, and <button>.",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Student Profile</title>\n</head>\n<body>\n\n  <!-- Add #page-title and .profile-card below -->\n  \n\n</body>\n</html>"
+              "index.html": "<!DOCTYPE html>\n<html>\n\n<head>\n  <title>Student Profile</title>\n</head>\n\n<body>\n\n  <!-- Add #page-title and .profile-card below -->\n  \n\n</body>\n\n</html>"
             },
             "testLabels": [
               "Test #1: <h1 id=\"page-title\"> exists inside <body>",
@@ -390,7 +390,7 @@
             "prompt": "Connect <code>index.html</code> and <code>style.css</code> using exact hex colors:<br/>1. In <code>style.css</code>, target <code>#page-title</code> and set <code>color: #8fa895;</code>.<br/>2. Target <code>.profile-card</code> and set <code>background-color: #232826;</code>, <code>color: #e7ede9;</code>, and <code>padding: 16px;</code>.",
             "expectedOutput": "A sage-green (#8fa895) heading above a charcoal (#232826) profile card with 16px inner padding.",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Styled Profile</title>\n</head>\n<body>\n\n  <h1 id=\"page-title\">Welcome!</h1>\n  <div class=\"profile-card\">\n    <h2>Maria</h2>\n    <p>IT Student</p>\n  </div>\n\n</body>\n</html>",
+              "index.html": "<!DOCTYPE html>\n<html>\n\n<head>\n  <title>Styled Profile</title>\n</head>\n\n<body>\n\n  <h1 id=\"page-title\">Welcome!</h1>\n  <div class=\"profile-card\">\n    <h2>Maria</h2>\n    <p>IT Student</p>\n  </div>\n\n</body>\n\n</html>",
               "style.css": "/* Style #page-title and .profile-card below */\n"
             },
             "testLabels": [
@@ -471,7 +471,7 @@
             "prompt": "Connect all 3 files:<br/>1. In <code>style.css</code>, give <code>#goBtn</code> <code>background-color: #8fa895;</code>.<br/>2. In <code>script.js</code>, add a click listener on <code>btn</code> that sets <code>statusEl.textContent = 'Active!';</code>.",
             "expectedOutput": "Clicking the sage-green (#8fa895) \"Activate\" button changes \"Waiting\" to \"Active!\".",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Status Button</title>\n</head>\n<body>\n\n  <div class=\"box\">\n    <p id=\"status\">Waiting</p>\n    <button id=\"goBtn\">Activate</button>\n  </div>\n\n</body>\n</html>",
+              "index.html": "<!DOCTYPE html>\n<html>\n\n<head>\n  <title>Status Button</title>\n</head>\n\n<body>\n\n  <div class=\"box\">\n    <p id=\"status\">Waiting</p>\n    <button id=\"goBtn\">Activate</button>\n  </div>\n\n</body>\n\n</html>",
               "style.css": ".box {\n  font-family: sans-serif;\n  padding: 16px;\n}\n\n#goBtn {\n  padding: 8px 14px;\n  cursor: pointer;\n}",
               "script.js": "const btn = document.getElementById('goBtn');\nconst statusEl = document.getElementById('status');\n\n// Add click listener below\n"
             },
@@ -623,7 +623,7 @@
             "prompt": "In <code>style.css</code>, make <code>.row</code> a Flexbox container with <code>display: flex;</code> and <code>gap: 16px;</code>.",
             "expectedOutput": "All 3 cards sit side-by-side in a horizontal row with 16px gap.",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Flex Row</title>\n</head>\n<body>\n\n  <div class=\"row\">\n    <div class=\"card\">Card 1</div>\n    <div class=\"card\">Card 2</div>\n    <div class=\"card\">Card 3</div>\n  </div>\n\n</body>\n</html>",
+              "index.html": "<!DOCTYPE html>\n<html>\n\n<head>\n  <title>Flex Row</title>\n</head>\n\n<body>\n\n  <div class=\"row\">\n    <div class=\"card\">Card 1</div>\n    <div class=\"card\">Card 2</div>\n    <div class=\"card\">Card 3</div>\n  </div>\n\n</body>\n\n</html>",
               "style.css": ".row {\n  /* Add display: flex; and gap: 16px; */\n\n}\n\n.card {\n  padding: 16px;\n  background-color: #232826;\n  color: #e7ede9;\n}\n"
             },
             "testLabels": [
@@ -639,7 +639,7 @@
             "prompt": "In <code>style.css</code>, give <code>.navbar</code> <code>display: flex;</code>, <code>justify-content: space-between;</code>, and <code>align-items: center;</code>.",
             "expectedOutput": "Brand sits on the left and links sit on the right, vertically centered.",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Navbar</title>\n</head>\n<body>\n\n  <nav class=\"navbar\">\n    <span class=\"brand\">DevBoard</span>\n    <button>Login</button>\n  </nav>\n\n</body>\n</html>",
+              "index.html": "<!DOCTYPE html>\n<html>\n\n<head>\n  <title>Navbar</title>\n</head>\n\n<body>\n\n  <nav class=\"navbar\">\n    <span class=\"brand\">DevBoard</span>\n    <button>Login</button>\n  </nav>\n\n</body>\n\n</html>",
               "style.css": ".navbar {\n  padding: 12px 20px;\n  background-color: #1b1f1d;\n  color: #e7ede9;\n\n  /* Add flex, justify-content, align-items */\n}\n"
             },
             "testLabels": [
@@ -656,7 +656,7 @@
             "prompt": "In <code>style.css</code>, set <code>.tags</code> to <code>display: flex;</code>, <code>flex-wrap: wrap;</code>, and <code>gap: 10px;</code>.",
             "expectedOutput": "Tags wrap cleanly to the next line with 10px spacing.",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Tags</title>\n</head>\n<body>\n\n  <div class=\"tags\">\n    <span>HTML</span>\n    <span>CSS</span>\n    <span>JavaScript</span>\n    <span>PHP</span>\n  </div>\n\n</body>\n</html>",
+              "index.html": "<!DOCTYPE html>\n<html>\n\n<head>\n  <title>Tags</title>\n</head>\n\n<body>\n\n  <div class=\"tags\">\n    <span>HTML</span>\n    <span>CSS</span>\n    <span>JavaScript</span>\n    <span>PHP</span>\n  </div>\n\n</body>\n\n</html>",
               "style.css": ".tags {\n  /* Add flex, flex-wrap: wrap, and gap: 10px */\n\n}\n"
             },
             "testLabels": [
@@ -672,7 +672,7 @@
             "prompt": "In <code>style.css</code>, give <code>.grid</code> <code>display: grid;</code>, <code>grid-template-columns: repeat(3, 1fr);</code>, and <code>gap: 16px;</code>.",
             "expectedOutput": "Items are arranged in 3 equal columns with 16px gap.",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Grid</title>\n</head>\n<body>\n\n  <div class=\"grid\">\n    <div>1</div>\n    <div>2</div>\n    <div>3</div>\n    <div>4</div>\n  </div>\n\n</body>\n</html>",
+              "index.html": "<!DOCTYPE html>\n<html>\n\n<head>\n  <title>Grid</title>\n</head>\n\n<body>\n\n  <div class=\"grid\">\n    <div>1</div>\n    <div>2</div>\n    <div>3</div>\n    <div>4</div>\n  </div>\n\n</body>\n\n</html>",
               "style.css": ".grid {\n  /* Add display: grid, grid-template-columns, and gap */\n\n}\n"
             },
             "testLabels": [
@@ -688,7 +688,7 @@
             "prompt": "In <code>style.css</code>, center <code>.box</code> inside <code>.stage</code> using <code>display: flex;</code>, <code>justify-content: center;</code>, and <code>align-items: center;</code>.",
             "expectedOutput": ".box is centered both horizontally and vertically inside .stage.",
             "files": {
-              "index.html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>Center</title>\n</head>\n<body>\n\n  <div class=\"stage\">\n    <div class=\"box\">Centered</div>\n  </div>\n\n</body>\n</html>",
+              "index.html": "<!DOCTYPE html>\n<html>\n\n<head>\n  <title>Center</title>\n</head>\n\n<body>\n\n  <div class=\"stage\">\n    <div class=\"box\">Centered</div>\n  </div>\n\n</body>\n\n</html>",
               "style.css": ".stage {\n  height: 220px;\n  background-color: #141716;\n  color: #e7ede9;\n\n  /* Center .box here */\n}\n"
             },
             "testLabels": [
