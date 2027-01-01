@@ -95,6 +95,7 @@ const resultsModal = document.getElementById('results-modal');
 const resultsTitleEl = document.getElementById('results-title');
 const resultsXpLineEl = document.getElementById('results-xp-line');
 const resultsMistakesEl = document.getElementById('results-mistakes');
+const closeResultsBtn = document.getElementById('close-results-btn');
 
 const unlockModal = document.getElementById('unlock-modal');
 const unlockTitleEl = document.getElementById('unlock-title');
@@ -1093,6 +1094,8 @@ function submitQuizSets(node, levelObj) {
       .join('');
   }
 
+  closeResultsBtn.textContent = 'Continue';
+  onResultsContinue = null;
   resultsModal.classList.remove('hidden');
   awardXpAndMarkSolved(node, earnedXp, newlySolvedIds, allMastered);
 }
@@ -1384,15 +1387,31 @@ function renderAssessmentView(node) {
         ? 'Already solved previously — +0 repeat XP.'
         : `You earned +${xpGain} XP!`;
       resultsMistakesEl.innerHTML = `<div class="test-case pass">All ${res.length} test cases passed cleanly.</div>`;
-      onResultsContinue =
-        activeWebProblemIndex < problems.length - 1
-          ? () => {
-              activeWebProblemIndex += 1;
-              activeWebFile = 'index.html';
-              addFileOpen = false;
-              renderDrawer();
-            }
-          : null;
+      const hasNextProblem = activeWebProblemIndex < problems.length - 1;
+      if (hasNextProblem) {
+        closeResultsBtn.textContent = 'Continue';
+        onResultsContinue = () => {
+          activeWebProblemIndex += 1;
+          activeWebFile = 'index.html';
+          addFileOpen = false;
+          renderDrawer();
+        };
+      } else {
+        const levels = getNodeLevels(node);
+        closeResultsBtn.textContent = levels.length > 1 ? 'Go Back to Level Select' : 'Go Back';
+        onResultsContinue = () => {
+          activeLevelIndex = levels.length > 1 ? null : 0;
+          currentSetIndex = 0;
+          activeWebProblemIndex = 0;
+          if (levels.length <= 1) {
+            drawerEl.classList.add('closed');
+            drawerEl.classList.remove('fullscreen-ide');
+            renderBoard();
+          } else {
+            renderDrawer();
+          }
+        };
+      }
       resultsModal.classList.remove('hidden');
 
       const allNodeProbsSolved = problems.every(
@@ -1408,6 +1427,7 @@ function renderAssessmentView(node) {
           (f) => `<div class="mistake-item"><strong>${escapeHtml(f.label)}</strong><div class="mistake-exp">${escapeHtml(f.detail)}</div></div>`
         )
         .join('');
+      closeResultsBtn.textContent = 'Continue';
       onResultsContinue = null;
       resultsModal.classList.remove('hidden');
       renderAssessmentView(node);
@@ -1543,8 +1563,9 @@ document.getElementById('close-drawer-btn').addEventListener('click', () => {
   renderBoard();
 });
 
-document.getElementById('close-results-btn').addEventListener('click', () => {
+closeResultsBtn.addEventListener('click', () => {
   resultsModal.classList.add('hidden');
+  closeResultsBtn.textContent = 'Continue';
   if (onResultsContinue) {
     const cb = onResultsContinue;
     onResultsContinue = null;
