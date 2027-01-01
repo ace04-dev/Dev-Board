@@ -1277,6 +1277,7 @@ function renderAssessmentView(node) {
             )
             .join('')}
           <iframe id="preview-frame" class="preview-frame" title="Live Web Preview"></iframe>
+          <button id="run-preview-only-btn" class="btn btn-ghost btn-full">▶ Run</button>
           <button id="run-tests-btn" class="btn btn-primary btn-full">Run Test Cases</button>
         </div>
       </div>
@@ -1341,6 +1342,11 @@ function renderAssessmentView(node) {
   wireFontControls(challengeBodyEl);
   const previewFrame = document.getElementById('preview-frame');
   previewFrame.srcdoc = buildLiveHtml(files);
+
+  document.getElementById('run-preview-only-btn').addEventListener('click', () => {
+    previewFrame.srcdoc = buildLiveHtml(files);
+    showToast('Preview updated (tests not run).');
+  });
 
   editor.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') {
