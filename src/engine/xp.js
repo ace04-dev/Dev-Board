@@ -39,9 +39,11 @@ export function calculateProblemXp({ tier, isFirstClear }) {
 }
 
 export function isNodeUnlocked(node, state, nodeMap) {
+  if (node.comingSoon) return false;
   if (!node.requires || node.requires === 'center') return true;
   const parent = nodeMap.get(node.requires);
   if (!parent) return true;
+  if (parent.comingSoon) return false;
   const parentLevel = getLevelInfo(state.nodeXp[parent.id] ?? 0).level;
   return parentLevel >= node.unlockLevel;
 }

@@ -398,6 +398,8 @@ function renderBoard() {
     sub.setAttribute('class', 'node-sub');
     sub.textContent = isCenter
       ? `Mastery ${calculateTotalMastery(BOARD_NODES, state)}`
+      : node.comingSoon
+      ? 'Locked'
       : unlocked
       ? `Lv ${level}`
       : `Req Lv ${node.unlockLevel}`;
@@ -406,6 +408,10 @@ function renderBoard() {
     g.addEventListener('click', () => {
       if (hasDragged) return;
       if (!unlocked) {
+        if (node.comingSoon || nodeMap.get(node.requires)?.comingSoon) {
+          showToast('Locked for now — focusing on Web Dev & Linux first.');
+          return;
+        }
         const parent = nodeMap.get(node.requires);
         showToast(`Reach Level ${node.unlockLevel} in ${parent?.title} to unlock.`);
         return;
@@ -1795,6 +1801,7 @@ document.getElementById('import-input').addEventListener('change', async (e) => 
 
 document.getElementById('pdf-book-btn').addEventListener('click', () => openPrintableProblemBook(BOARD_NODES));
 document.getElementById('reset-btn').addEventListener('click', () => {
+  if (!window.confirm('Reset all local progress, XP, and saved files?')) return;
   state = resetState();
   mcqDrafts.clear();
   identDrafts.clear();

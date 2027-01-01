@@ -21,6 +21,7 @@ function node(id, title, shortLabel, angleDeg, radius, opts = {}) {
     y: pos.y,
     requires: opts.requires ?? 'center',
     unlockLevel: opts.unlockLevel ?? defaultUnlock,
+    comingSoon: opts.comingSoon ?? false,
     kind: opts.kind ?? 'spec',
     parentMastery: opts.parentMastery ?? null,
     description: opts.description ?? '',
@@ -499,7 +500,7 @@ export const BOARD_NODES = [
   // =========================================================================
   // 2–8 OTHER RADIAL BRANCHES (Concentric R1=300, R2=580, R3=860)
   // =========================================================================
-  node('backend', 'Backend Engineering', 'Backend', 67.5, R1, { kind: 'class', description: 'APIs, servers, and business logic.' }),
+  node('backend', 'Backend Engineering', 'Backend', 67.5, R1, { kind: 'class', comingSoon: true, description: 'APIs, servers, and business logic.' }),
   node('back_langs', 'Backend Languages', 'Languages', 58, R2, { requires: 'backend', kind: 'group', description: 'Server-side languages.' }),
   node('back_python', 'Python', 'Python', 54, R3, { requires: 'back_langs', parentMastery: 'back_langs', kind: 'spec' }),
   node('back_rust', 'Rust', 'Rust', 61, R3, { requires: 'back_langs', parentMastery: 'back_langs', kind: 'spec' }),
@@ -509,32 +510,33 @@ export const BOARD_NODES = [
   node('back_apis', 'API & Servers', 'APIs', 82, R2, { requires: 'backend', kind: 'group', description: 'REST APIs and routing.' }),
   node('api_fastify', 'Fastify / REST', 'Fastify', 90, R3, { requires: 'back_apis', parentMastery: 'back_apis', kind: 'spec' }),
 
-  node('data_db', 'Data & Databases', 'Data & DB', 112.5, R1, { kind: 'class', description: 'SQL, storage, and algorithms.' }),
+  node('data_db', 'Data & Databases', 'Data & DB', 112.5, R1, { kind: 'class', comingSoon: true, description: 'SQL, storage, and algorithms.' }),
   node('data_sql', 'SQL & Relational', 'SQL', 104, R2, { requires: 'data_db', kind: 'group' }),
   node('data_pg', 'PostgreSQL', 'PostgreSQL', 104, R3, { requires: 'data_sql', parentMastery: 'data_sql', kind: 'spec' }),
   node('data_algo', 'Algorithms & Big-O', 'Algorithms', 122, R2, { requires: 'data_db', kind: 'group' }),
 
-  node('game_dev', 'Game Development', 'Game Dev', 157.5, R1, { kind: 'class', description: 'Game loops, physics, and engines.' }),
+  node('game_dev', 'Game Development', 'Game Dev', 157.5, R1, { kind: 'class', comingSoon: true, description: 'Game loops, physics, and engines.' }),
   node('game_2d', '2D Canvas & Physics', '2D / Canvas', 148, R2, { requires: 'game_dev', kind: 'group' }),
   node('game_engines', 'Game Engines', 'Engines', 168, R2, { requires: 'game_dev', kind: 'group' }),
   node('game_godot', 'Godot (GDScript)', 'Godot', 160, R3, { requires: 'game_engines', parentMastery: 'game_engines', kind: 'spec' }),
   node('game_unity', 'Unity (C#)', 'Unity', 174, R3, { requires: 'game_engines', parentMastery: 'game_engines', kind: 'spec' }),
 
-  node('systems', 'Systems & Low-Level', 'Systems', 202.5, R1, { kind: 'class', description: 'Memory, pointers, C/C++, and Rust.' }),
+  node('systems', 'Systems & Low-Level', 'Systems', 202.5, R1, { kind: 'class', comingSoon: true, description: 'Memory, pointers, C/C++, and Rust.' }),
   node('sys_c_cpp', 'C & C++', 'C / C++', 194, R2, { requires: 'systems', kind: 'group' }),
   node('sys_dsa', 'Memory & DSA', 'Memory/DSA', 212, R2, { requires: 'systems', kind: 'group' }),
 
-  node('linux', 'Linux Mastery', 'Linux', 247.5, R1, { kind: 'class', description: 'Linux fundamentals and terminal mastery.' }),
-  node('linux_terminal', 'Terminal Commands', 'Terminal', 247.5, R2, { requires: 'linux', kind: 'group' }),
-  node('linux_apt', 'Debian / Ubuntu (apt)', 'apt (Debian)', 236, R3, { requires: 'linux_terminal', parentMastery: 'linux_terminal', kind: 'spec' }),
-  node('linux_xbps', 'Void Linux (xbps)', 'xbps (Void)', 247.5, R3, { requires: 'linux_terminal', parentMastery: 'linux_terminal', kind: 'spec' }),
-  node('linux_pacman', 'Arch Linux (pacman)', 'pacman (Arch)', 259, R3, { requires: 'linux_terminal', parentMastery: 'linux_terminal', kind: 'spec' }),
+  node('linux', 'Linux Mastery', 'Linux', 247.5, R1, { kind: 'class', description: 'Linux fundamentals, file systems, and terminal mastery.' }),
+  node('linux_terminal', 'Terminal Commands', 'Terminal', 238, R2, { requires: 'linux', kind: 'group', description: 'Pipes, grep, redirection, and package management.' }),
+  node('linux_fs', 'File Systems & Permissions', 'File Systems', 257, R2, { requires: 'linux', kind: 'group', description: 'Linux directory hierarchy (/, /etc, /home, /var), chmod, chown, and mounts.' }),
+  node('linux_apt', 'Debian / Ubuntu (apt)', 'apt (Debian)', 226, R3, { requires: 'linux_terminal', parentMastery: 'linux_terminal', kind: 'spec' }),
+  node('linux_xbps', 'Void Linux (xbps & runit sv)', 'xbps (Void)', 238, R3, { requires: 'linux_terminal', parentMastery: 'linux_terminal', kind: 'spec', description: 'xbps package manager and runit service supervision (sv up/down/status).' }),
+  node('linux_pacman', 'Arch Linux (pacman)', 'pacman (Arch)', 250, R3, { requires: 'linux_terminal', parentMastery: 'linux_terminal', kind: 'spec' }),
 
-  node('devops', 'DevOps & Cloud', 'DevOps', 292.5, R1, { kind: 'class', description: 'Git workflows, containers, and shipping.' }),
+  node('devops', 'DevOps & Cloud', 'DevOps', 292.5, R1, { kind: 'class', comingSoon: true, description: 'Git workflows, containers, and shipping.' }),
   node('ops_git', 'Git & Version Control', 'Git', 284, R2, { requires: 'devops', kind: 'group' }),
   node('ops_deploy', 'Docker & Edge Deploy', 'Deploy', 302, R2, { requires: 'devops', kind: 'group' }),
 
-  node('mobile', 'Mobile & Desktop', 'Mobile', 337.5, R1, { kind: 'class', description: 'Native mobile and lightweight cross-platform.' }),
+  node('mobile', 'Mobile & Desktop', 'Mobile', 337.5, R1, { kind: 'class', comingSoon: true, description: 'Native mobile and lightweight cross-platform.' }),
   node('mob_native', 'Native Android (Kotlin)', 'Kotlin', 329, R2, { requires: 'mobile', kind: 'group' }),
   node('mob_tauri', 'Tauri (Rust) & PWA', 'Tauri / PWA', 347, R2, { requires: 'mobile', kind: 'group' }),
 ];
