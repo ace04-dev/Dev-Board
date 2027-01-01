@@ -94,6 +94,20 @@ const unlockTitleEl = document.getElementById('unlock-title');
 const unlockDescEl = document.getElementById('unlock-desc');
 const unlockListEl = document.getElementById('unlock-list');
 
+const sandboxOverlay = document.getElementById('sandbox-overlay');
+const sandboxDetectedModeEl = document.getElementById('sandbox-detected-mode');
+const sandboxModeLabelEl = document.getElementById('sandbox-mode-label');
+const sandboxFileTabsEl = document.getElementById('sandbox-file-tabs');
+const sandboxAddRowEl = document.getElementById('sandbox-add-row');
+const sandboxNewFileInput = document.getElementById('sandbox-new-file-input');
+const sandboxEditorEl = document.getElementById('sandbox-editor');
+const sandboxConsoleEl = document.getElementById('sandbox-console');
+
+const settingsModal = document.getElementById('settings-modal');
+const settingRunModeEl = document.getElementById('setting-run-mode');
+
+let activeSandboxFile = 'index.html';
+
 const toastEl = document.getElementById('toast');
 
 let toastTimer = null;
@@ -1442,6 +1456,185 @@ document.getElementById('close-results-btn').addEventListener('click', () => {
 });
 document.getElementById('close-unlock-btn').addEventListener('click', () => {
   unlockModal.classList.add('hidden');
+});
+
+// =========================================================================
+// STANDALONE FULL-SCREEN PLAYGROUND & SETTINGS
+// =========================================================================
+function detectSandboxProjectType() {
+  const files = state.sandboxFiles ?? {};
+  const names = Object.keys(files);
+  const ext = activeSandboxFile.split('.').pop()?.toLowerCase() ?? '';
+  if (ext === 'html' || ext === 'css') return 'web';
+  if (ext === 'js') return names.some((n) => n.endsWith('.html')) ? 'web' : 'js';
+  return ext || 'text';
+}
+
+function ensureSandboxFiles() {
+  if (!state.sandboxFiles || Object.keys(state.sandboxFiles).length === 0) {
+    state.sandboxFiles = {
+      'index.html':
+        '<!DOCTYPE html>\n<html>\n<head>\n  <title>My Sandbox</title>\n</head>\n<body>\n\n  <h1 id="title">Hello Playground!</h1>\n  <button id="btn">Click Me</button>\n\n</body>\n</html>',
+      'style.css':
+        'body {\n  background-color: #141716;\n  color: #e7ede9;\n  font-family: sans-serif;\n  padding: 32px;\n}\n\nbutton {\n  background-color: #8fa895;\n  color: #111513;\n  border: none;\n  padding: 10px 16px;\n  border-radius: 8px;\n  cursor: pointer;\n}\n',
+      'script.js':
+        'const btn = document.getElementById("btn");\nconst title = document.getElementById("title");\n\nbtn.addEventListener("click", () => {\n  title.textContent = "It works!";\n});\n',
+    };
+    saveState(state);
+  }
+  return state.sandboxFiles;
+}
+
+function renderSandbox() {
+  const files = ensureSandboxFiles();
+  const names = Object.keys(files);
+  if (!names.includes(activeSandboxFile)) activeSandboxFile = names[0] ?? 'index.html';
+
+  const type = detectSandboxProjectType();
+  sandboxDetectedModeEl.textContent =
+    type === 'web'
+      ? '· Detected: Web Project (HTML + CSS + JS)'
+      : type === 'js'
+      ? '· Detected: JavaScript Console'
+      : `· Detected: .${type} file`;
+
+  const runMode = state.settings?.webRunMode ?? 'floating';
+  sandboxModeLabelEl.textContent = runMode === 'floating' ? 'Floating Window' : 'New Tab';
+
+  sandboxFileTabsEl.innerHTML = `
+    ${names
+      .map(
+        (fn) =>
+          `<button class="file-tab ${fn === activeSandboxFile ? 'active' : ''}" data-sfile="${escapeHtml(fn)}">${escapeHtml(fn)}</button>`
+      )
+      .join('')}
+    <button id="sandbox-add-btn" class="add-file-btn">+ Add File</button>
+  `;
+
+  for (const tab of sandboxFileTabsEl.querySelectorAll('.file-tab')) {
+    tab.addEventListener('click', () => {
+      activeSandboxFile = tab.dataset.sfile;
+      renderSandbox();
+    });
+  }
+
+  document.getElementById('sandbox-add-btn').addEventListener('click', () => {
+    sandboxAddRowEl.classList.toggle('hidden');
+    if (!sandboxAddRowEl.classList.contains('hidden')) sandboxNewFileInput.focus();
+  });
+
+  sandboxEditorEl.value = files[activeSandboxFile] ?? '';
+}
+
+function launchWebsiteWindow(htmlContent) {
+  const mode = state.settings?.webRunMode ?? 'floating';
+  let win = null;
+  if (mode === 'floating') {
+    const w = Math.min(1200, Math.max(640, (window.screen?.availWidth ?? 1366) - 48));
+    const h = Math.min(760, Math.max(520, (window.screen?.availHeight ?? 768) - 64));
+    const left = Math.round(((window.screen?.availWidth ?? 1366) - w) / 2);
+    const top = Math.round(((window.screen?.availHeight ?? 768) - h) / 2);
+    win = window.open(
+      '',
+      '_blank',
+      `popup=yes,width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
+    );
+  } else {
+    win = window.open('', '_blank');
+  }
+
+  if (!win) {
+    sandboxConsoleEl.textContent =
+      'Popup blocked by browser! Allow popups for this site so the Floating Window / New Tab can open.';
+    return;
+  }
+
+  win.document.open();
+  win.document.write(htmlContent);
+  win.document.close();
+  sandboxConsoleEl.textContent =
+    mode === 'floating'
+      ? 'Launched website in a ~1200px Floating Window (Alt+Tab ready).'
+      : 'Launched website in a New Browser Tab.';
+}
+
+sandboxEditorEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = sandboxEditorEl.selectionStart;
+    const end = sandboxEditorEl.selectionEnd;
+    sandboxEditorEl.value =
+      sandboxEditorEl.value.substring(0, s) + '  ' + sandboxEditorEl.value.substring(end);
+    sandboxEditorEl.selectionStart = sandboxEditorEl.selectionEnd = s + 2;
+    state.sandboxFiles[activeSandboxFile] = sandboxEditorEl.value;
+    saveState(state);
+  }
+});
+
+sandboxEditorEl.addEventListener('input', (e) => {
+  state.sandboxFiles[activeSandboxFile] = e.target.value;
+  saveState(state);
+});
+
+document.getElementById('sandbox-create-file-btn').addEventListener('click', () => {
+  const files = ensureSandboxFiles();
+  const name = sandboxNewFileInput.value.trim();
+  if (!name || name.includes('/')) {
+    showToast('Enter a valid filename like app.js or page2.html.');
+    return;
+  }
+  if (!files[name]) {
+    files[name] = '';
+    saveState(state);
+  }
+  activeSandboxFile = name;
+  sandboxNewFileInput.value = '';
+  sandboxAddRowEl.classList.add('hidden');
+  renderSandbox();
+});
+
+document.getElementById('sandbox-run-btn').addEventListener('click', () => {
+  const files = state.sandboxFiles ?? {};
+  const ext = activeSandboxFile.split('.').pop()?.toLowerCase() ?? '';
+  if (ext === 'js' && !Object.keys(files).some((n) => n.endsWith('.html'))) {
+    sandboxConsoleEl.textContent = runLectureJs(files[activeSandboxFile] ?? '');
+    return;
+  }
+  if (ext === 'js' && !files['index.html']) {
+    sandboxConsoleEl.textContent = runLectureJs(files[activeSandboxFile] ?? '');
+    return;
+  }
+  const type = detectSandboxProjectType();
+  if (type === 'web') {
+    launchWebsiteWindow(buildLiveHtml(files));
+  } else if (type === 'js') {
+    sandboxConsoleEl.textContent = runLectureJs(files[activeSandboxFile] ?? '');
+  } else {
+    sandboxConsoleEl.textContent = `".${ext}" detected. Browser-native execution supports Web (HTML+CSS+JS) and JS Console right now.`;
+  }
+});
+
+document.getElementById('playground-btn').addEventListener('click', () => {
+  sandboxOverlay.classList.remove('hidden');
+  renderSandbox();
+});
+document.getElementById('close-sandbox-btn').addEventListener('click', () => {
+  sandboxOverlay.classList.add('hidden');
+});
+
+function openSettingsModal() {
+  settingRunModeEl.value = state.settings?.webRunMode ?? 'floating';
+  settingsModal.classList.remove('hidden');
+}
+
+document.getElementById('settings-btn').addEventListener('click', openSettingsModal);
+document.getElementById('sandbox-settings-shortcut').addEventListener('click', openSettingsModal);
+document.getElementById('save-settings-btn').addEventListener('click', () => {
+  state.settings = { ...state.settings, webRunMode: settingRunModeEl.value };
+  saveState(state);
+  settingsModal.classList.add('hidden');
+  if (!sandboxOverlay.classList.contains('hidden')) renderSandbox();
+  showToast('Settings saved.');
 });
 
 lpBoostBtn.addEventListener('click', () => {

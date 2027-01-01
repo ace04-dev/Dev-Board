@@ -10,6 +10,14 @@ export function createInitialState() {
     solvedProblems: {},
     solvedQuestions: {}, // Per-question anti-abuse map: { [questionId]: true }
     codeWorkspaces: {}, // Per-problem virtual folders: { [problemId]: { filename: content } }
+    sandboxFiles: {
+      'index.html': '<!DOCTYPE html>\n<html>\n<head>\n  <title>My Sandbox</title>\n</head>\n<body>\n\n  <h1 id="title">Hello Playground!</h1>\n  <button id="btn">Click Me</button>\n\n</body>\n</html>',
+      'style.css': 'body {\n  background-color: #141716;\n  color: #e7ede9;\n  font-family: sans-serif;\n  padding: 32px;\n}\n\nbutton {\n  background-color: #8fa895;\n  color: #111513;\n  border: none;\n  padding: 10px 16px;\n  border-radius: 8px;\n  cursor: pointer;\n}\n',
+      'script.js': 'const btn = document.getElementById("btn");\nconst title = document.getElementById("title");\n\nbtn.addEventListener("click", () => {\n  title.textContent = "It works!";\n});\n',
+    },
+    settings: {
+      webRunMode: 'floating', // 'floating' | 'tab'
+    },
     learningPoints: 3,
     lastLpDate: null,
   };
@@ -27,6 +35,11 @@ export function loadState() {
         ...createInitialState().profile,
         ...(parsed.profile ?? {}),
       },
+      settings: {
+        ...createInitialState().settings,
+        ...(parsed.settings ?? {}),
+      },
+      sandboxFiles: parsed.sandboxFiles ?? createInitialState().sandboxFiles,
     };
   } catch {
     return createInitialState();
