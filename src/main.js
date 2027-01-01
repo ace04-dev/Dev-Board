@@ -40,6 +40,7 @@ let currentSetIndex = 0; // 0 = MCQ, 1 = Identification, 2 = 3-Col Web IDE
 let activeWebProblemIndex = 0;
 let activeWebFile = 'index.html';
 let addFileOpen = false;
+let onResultsContinue = null;
 const webTestResults = new Map(); // problemId -> [{ label, passed, detail }]
 const shuffledAssessments = new Map(); // levelKey -> { mcq: [...], identification: [...] }
 
@@ -1383,6 +1384,15 @@ function renderAssessmentView(node) {
         ? 'Already solved previously — +0 repeat XP.'
         : `You earned +${xpGain} XP!`;
       resultsMistakesEl.innerHTML = `<div class="test-case pass">All ${res.length} test cases passed cleanly.</div>`;
+      onResultsContinue =
+        activeWebProblemIndex < problems.length - 1
+          ? () => {
+              activeWebProblemIndex += 1;
+              activeWebFile = 'index.html';
+              addFileOpen = false;
+              renderDrawer();
+            }
+          : null;
       resultsModal.classList.remove('hidden');
 
       const allNodeProbsSolved = problems.every(
@@ -1398,6 +1408,7 @@ function renderAssessmentView(node) {
           (f) => `<div class="mistake-item"><strong>${escapeHtml(f.label)}</strong><div class="mistake-exp">${escapeHtml(f.detail)}</div></div>`
         )
         .join('');
+      onResultsContinue = null;
       resultsModal.classList.remove('hidden');
       renderAssessmentView(node);
     }
@@ -1534,6 +1545,11 @@ document.getElementById('close-drawer-btn').addEventListener('click', () => {
 
 document.getElementById('close-results-btn').addEventListener('click', () => {
   resultsModal.classList.add('hidden');
+  if (onResultsContinue) {
+    const cb = onResultsContinue;
+    onResultsContinue = null;
+    cb();
+  }
 });
 document.getElementById('close-unlock-btn').addEventListener('click', () => {
   unlockModal.classList.add('hidden');
