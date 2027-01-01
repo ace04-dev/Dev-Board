@@ -20,6 +20,7 @@ export function createInitialState() {
     },
     settings: {
       webRunMode: 'floating', // 'floating' | 'tab'
+      editorFontSize: 14,
     },
     learningPoints: 3,
     lastLpDate: null,

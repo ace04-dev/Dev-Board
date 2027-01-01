@@ -118,6 +118,40 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
 }
 
+function getEditorFontSize() {
+  return state.settings?.editorFontSize ?? 14;
+}
+
+function applyEditorFontSize(nextSize) {
+  const clamped = Math.min(24, Math.max(11, nextSize));
+  state.settings = { ...(state.settings ?? {}), editorFontSize: clamped };
+  document.documentElement.style.setProperty('--editor-font-size', `${clamped}px`);
+  saveState(state);
+  for (const lbl of document.querySelectorAll('.font-size-val')) {
+    lbl.textContent = `${clamped}px`;
+  }
+}
+
+function renderFontControlsHtml() {
+  const sz = getEditorFontSize();
+  return `
+    <div class="font-size-controls" title="Change code editor font size">
+      <button type="button" class="btn btn-ghost font-dec-btn">A−</button>
+      <span class="font-size-val">${sz}px</span>
+      <button type="button" class="btn btn-ghost font-inc-btn">A+</button>
+    </div>
+  `;
+}
+
+function wireFontControls(rootEl) {
+  rootEl.querySelector('.font-dec-btn')?.addEventListener('click', () => {
+    applyEditorFontSize(getEditorFontSize() - 1);
+  });
+  rootEl.querySelector('.font-inc-btn')?.addEventListener('click', () => {
+    applyEditorFontSize(getEditorFontSize() + 1);
+  });
+}
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -608,8 +642,9 @@ function renderLectureView(node, lecLevels) {
       </div>
       <div id="lec-playground" class="lec-playground ${lecturePlaygroundOpen ? '' : 'hidden'}">
         <div class="editor-actions">
-          <span class="muted-small">Playground (${sample.mode.toUpperCase()}) — edit &amp; test the sample</span>
-          <div style="display:flex;gap:6px;">
+          <span class="muted-small">Playground (${sample.mode.toUpperCase()})</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            ${renderFontControlsHtml()}
             <button id="reset-playground-btn" class="btn btn-ghost">Reset</button>
             <button id="run-playground-btn" class="btn btn-primary">Run Code</button>
           </div>
@@ -662,6 +697,8 @@ function renderLectureView(node, lecLevels) {
       lecturePlaygroundOpen = !lecturePlaygroundOpen;
       renderLectureView(node, lecLevels);
     });
+
+    wireFontControls(document.getElementById('lec-playground'));
 
     pgEditor.addEventListener('keydown', (e) => {
       if (e.key === 'Tab') {
@@ -1193,6 +1230,7 @@ function renderAssessmentView(node) {
               )
               .join('')}
             <button id="add-file-btn" class="add-file-btn" title="Add a new file to this problem folder">+ Add File</button>
+            ${renderFontControlsHtml()}
           </div>
           ${
             addFileOpen
@@ -1264,6 +1302,7 @@ function renderAssessmentView(node) {
   });
 
   const editor = document.getElementById('web-code-editor');
+  wireFontControls(challengeBodyEl);
   const previewFrame = document.getElementById('preview-frame');
   previewFrame.srcdoc = buildLiveHtml(files);
 
@@ -1509,7 +1548,10 @@ function renderSandbox() {
       )
       .join('')}
     <button id="sandbox-add-btn" class="add-file-btn">+ Add File</button>
+    ${renderFontControlsHtml()}
   `;
+
+  wireFontControls(sandboxFileTabsEl);
 
   for (const tab of sandboxFileTabsEl.querySelectorAll('.file-tab')) {
     tab.addEventListener('click', () => {
@@ -1711,6 +1753,7 @@ async function initApp() {
     console.warn('Could not load curriculum.json:', err);
   }
 
+  applyEditorFontSize(getEditorFontSize());
   renderBackgroundDecor();
   if (!state.profile.ign) {
     onboardingModal.classList.remove('hidden');
