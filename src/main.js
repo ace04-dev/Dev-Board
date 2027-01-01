@@ -14,6 +14,12 @@ import {
   resetState,
   saveState,
 } from './engine/storage.js';
+import {
+  PISTON_RUNTIMES,
+  STARTER_SNIPPETS,
+  runPistonLanguage,
+  runSqlWasm,
+} from './engine/polyglot.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DRAG_THRESHOLD_PX = 6;
@@ -1530,6 +1536,8 @@ function detectSandboxProjectType() {
   const ext = activeSandboxFile.split('.').pop()?.toLowerCase() ?? '';
   if (ext === 'html' || ext === 'css') return 'web';
   if (ext === 'js') return names.some((n) => n.endsWith('.html')) ? 'web' : 'js';
+  if (ext === 'sql') return 'sql';
+  if (PISTON_RUNTIMES[ext]) return ext;
   return ext || 'text';
 }
 
@@ -1559,6 +1567,10 @@ function renderSandbox() {
       ? '· Detected: Web Project (HTML + CSS + JS)'
       : type === 'js'
       ? '· Detected: JavaScript Console'
+      : type === 'sql'
+      ? '· Detected: SQL (In-Browser SQLite WASM)'
+      : PISTON_RUNTIMES[type]
+      ? `· Detected: ${PISTON_RUNTIMES[type].label} (Remote Sandbox)`
       : `· Detected: .${type} file`;
 
   const runMode = state.settings?.webRunMode ?? 'floating';
@@ -1673,7 +1685,8 @@ document.getElementById('sandbox-create-file-btn').addEventListener('click', () 
     return;
   }
   if (!files[name]) {
-    files[name] = '';
+    const ext = name.split('.').pop()?.toLowerCase() ?? '';
+    files[name] = STARTER_SNIPPETS[ext] ?? '';
     saveState(state);
   }
   activeSandboxFile = name;
@@ -1682,25 +1695,39 @@ document.getElementById('sandbox-create-file-btn').addEventListener('click', () 
   renderSandbox();
 });
 
-document.getElementById('sandbox-run-btn').addEventListener('click', () => {
+document.getElementById('sandbox-run-btn').addEventListener('click', async () => {
   const files = state.sandboxFiles ?? {};
   const ext = activeSandboxFile.split('.').pop()?.toLowerCase() ?? '';
-  if (ext === 'js' && !Object.keys(files).some((n) => n.endsWith('.html'))) {
-    sandboxConsoleEl.textContent = runLectureJs(files[activeSandboxFile] ?? '');
-    return;
-  }
-  if (ext === 'js' && !files['index.html']) {
-    sandboxConsoleEl.textContent = runLectureJs(files[activeSandboxFile] ?? '');
-    return;
-  }
   const type = detectSandboxProjectType();
+  const runBtn = document.getElementById('sandbox-run-btn');
+
   if (type === 'web') {
     launchWebsiteWindow(buildLiveHtml(files));
-  } else if (type === 'js') {
-    sandboxConsoleEl.textContent = runLectureJs(files[activeSandboxFile] ?? '');
-  } else {
-    sandboxConsoleEl.textContent = `".${ext}" detected. Browser-native execution supports Web (HTML+CSS+JS) and JS Console right now.`;
+    return;
   }
+  if (type === 'js') {
+    sandboxConsoleEl.textContent = runLectureJs(files[activeSandboxFile] ?? '');
+    return;
+  }
+  if (type === 'sql') {
+    runBtn.disabled = true;
+    sandboxConsoleEl.textContent = 'Running SQL in browser WASM...';
+    sandboxConsoleEl.textContent = await runSqlWasm(files[activeSandboxFile] ?? '');
+    runBtn.disabled = false;
+    return;
+  }
+  if (PISTON_RUNTIMES[ext]) {
+    runBtn.disabled = true;
+    sandboxConsoleEl.textContent = `Running ${PISTON_RUNTIMES[ext].label}...`;
+    sandboxConsoleEl.textContent = await runPistonLanguage(
+      ext,
+      activeSandboxFile,
+      files[activeSandboxFile] ?? ''
+    );
+    runBtn.disabled = false;
+    return;
+  }
+  sandboxConsoleEl.textContent = `".${ext}" detected. Supported: HTML/CSS/JS, SQL (WASM), Python, Rust, C, C++, and PHP.`;
 });
 
 document.getElementById('playground-btn').addEventListener('click', () => {
