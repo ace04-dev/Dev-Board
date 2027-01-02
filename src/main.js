@@ -24,6 +24,7 @@ import {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DRAG_THRESHOLD_PX = 6;
 const XP_PER_QUESTION = 12;
+const DEFAULT_ZOOM = 2.1;
 
 const nodeMap = new Map(BOARD_NODES.map((n) => [n.id, n]));
 const totalAssessments = BOARD_NODES.filter((n) => Boolean(n.assessment)).length;
@@ -49,7 +50,7 @@ const mcqDrafts = new Map();
 const identDrafts = new Map();
 
 // Smooth pan & zoom camera state
-let cam = { x: 0, y: 0, scale: 1 };
+let cam = { x: 0, y: 0, scale: DEFAULT_ZOOM };
 let pointerDown = false;
 let hasDragged = false;
 let pointerStart = { x: 0, y: 0 };
@@ -183,7 +184,7 @@ function applyCamera() {
 function zoomAt(clientX, clientY, factor) {
   const pt = clientToSvg(clientX, clientY);
   const prevScale = cam.scale;
-  const nextScale = Math.min(2.8, Math.max(0.45, +(prevScale * factor).toFixed(3)));
+  const nextScale = Math.min(3.6, Math.max(0.45, +(prevScale * factor).toFixed(3)));
   if (nextScale === prevScale) return;
 
   const ratio = nextScale / prevScale;
@@ -194,7 +195,7 @@ function zoomAt(clientX, clientY, factor) {
 }
 
 function centerWholeBoard() {
-  cam = { x: 0, y: 0, scale: 1 };
+  cam = { x: 0, y: 0, scale: DEFAULT_ZOOM };
   applyCamera();
 }
 
