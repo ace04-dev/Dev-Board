@@ -844,37 +844,154 @@
       {
         "id": "level4",
         "group": "Intermediate",
-        "label": "Level 4 — Flexbox & CSS Grid",
+        "label": "Level 4 — Layout",
         "pages": [
           {
-            "title": "1. Flexbox: 1D Rows & Columns",
-            "html": "<h3>1. Flexbox Basics</h3>\n<p>Add <code>display: flex;</code> to a parent container to arrange its children side-by-side in a row (or column with <code>flex-direction: column;</code>):</p>\n<pre class=\"lec-code\">.row {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 16px;\n}</pre>\n<ul><li><code>justify-content</code> aligns items along the main axis (<code>center</code>, <code>space-between</code>).</li><li><code>align-items</code> aligns items on the cross axis (<code>center</code>, <code>stretch</code>).</li><li><code>flex-wrap: wrap;</code> lets cards wrap onto the next line on small screens.</li></ul>"
+            "title": "Part 1: Normal Flow & Flexbox",
+            "html": "<h3>Normal Flow vs. Flexbox</h3>\n<p>By default, block elements (like <code>&lt;div&gt;</code> and <code>&lt;p&gt;</code>) stack vertically one below another. When you want items side-by-side in a row, add <code>display: flex;</code> to their parent box.</p>\n<ul>\n  <li><strong>Main axis (<code>justify-content</code>):</strong> Controls left-to-right spacing (e.g., <code>space-between</code> or <code>center</code>).</li>\n  <li><strong>Cross axis (<code>align-items</code>):</strong> Controls vertical alignment inside that row (e.g., <code>center</code>).</li>\n  <li><strong><code>gap</code>:</strong> Adds clean space between items (like <code>gap: 16px;</code>) without messy margins.</li>\n</ul>\n<pre class=\"lec-code\">.toolbar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 16px;\n}</pre>"
           },
           {
-            "title": "2. CSS Grid: 2D Layouts",
-            "html": "<h3>2. CSS Grid Basics</h3>\n<p>Use <code>display: grid;</code> when you want structured rows <em>and</em> columns:</p>\n<pre class=\"lec-code\">.grid {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 16px;\n}</pre>\n<p><code>1fr</code> means \"1 fraction of the available space\", so <code>repeat(3, 1fr)</code> creates 3 equal columns!</p>"
+            "title": "Part 2: CSS Grid & Responsive Layouts",
+            "html": "<h3>CSS Grid &amp; Adapting to Small Screens</h3>\n<p>While Flexbox is great for one row or one column, <strong>CSS Grid</strong> handles rows and columns together. <code>repeat(3, 1fr)</code> creates 3 equal columns that automatically share the available space.</p>\n<pre class=\"lec-code\">.cards {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 16px;\n}\n\n/* On narrow phones (&lt;= 650px), stack into 1 column */\n@media (max-width: 650px) {\n  .cards {\n    grid-template-columns: 1fr;\n  }\n}</pre>\n<div class=\"lecture-callout\"><strong>Self-check:</strong> Test your layout at narrow widths so cards never overflow off the side of a phone screen.</div>"
           }
         ]
       },
       {
         "id": "level5",
         "group": "Intermediate",
-        "label": "Level 5 — DOM Manipulation",
+        "label": "Level 5 — In-Depth DOM Manipulation",
         "pages": [
           {
-            "title": "1. Selecting & Creating DOM Elements",
-            "html": "<h3>1. DOM Manipulation</h3>\n<ul><li><code>document.querySelector('.card')</code> selects the first matching CSS selector.</li><li><code>document.createElement('li')</code> creates a brand-new element in memory.</li><li><code>parent.appendChild(child)</code> inserts it into the page, and <code>el.remove()</code> deletes it.</li></ul>\n<pre class=\"lec-code\">const item = document.createElement('li');\nitem.textContent = 'New Quest';\ndocument.getElementById('list').appendChild(item);</pre>"
+            "title": "Part 1: Selecting One or Many Elements",
+            "html": "<h3>Finding Elements on the Page</h3>\n<ul>\n  <li><code>document.getElementById(\"id\")</code> — finds one element by its unique ID.</li>\n  <li><code>document.querySelector(\".card\")</code> — finds the <strong>first</strong> element matching any CSS selector.</li>\n  <li><code>document.querySelectorAll(\".card\")</code> — finds <strong>every</strong> matching element so you can loop over them with <code>.forEach(...)</code>.</li>\n</ul>\n<pre class=\"lec-code\">const cards = document.querySelectorAll(\".card\");\ncards.forEach((card) => {\n  card.classList.add(\"ready\");\n});</pre>"
+          },
+          {
+            "title": "Part 2: Content, Classes & Attributes",
+            "html": "<h3>Updating Elements Safely</h3>\n<ul>\n  <li><strong><code>textContent</code> vs. <code>innerHTML</code>:</strong> Always use <code>textContent</code> for user-typed text so browsers treat it as plain words, not runnable HTML tags.</li>\n  <li><strong><code>classList</code>:</strong> Use <code>add()</code>, <code>remove()</code>, <code>toggle()</code>, and <code>contains()</code> to switch visual styles cleanly instead of writing long inline style strings.</li>\n  <li><strong><code>setAttribute()</code>:</strong> Updates HTML attributes like <code>disabled</code>, <code>src</code>, or <code>aria-expanded</code>.</li>\n</ul>"
+          },
+          {
+            "title": "Part 3: Creating, Removing & Event Delegation",
+            "html": "<h3>Building Elements &amp; Smart Click Handling</h3>\n<p>Use <code>document.createElement(\"li\")</code> to build a new element, <code>list.append(item)</code> to place it on the page, and <code>item.remove()</code> to delete it.</p>\n<p><strong>Event Delegation (Plain English):</strong> Instead of attaching 50 separate click listeners to 50 list items, attach <strong>one</strong> listener to the parent <code>&lt;ul&gt;</code> and check <code>event.target</code> to see which child was clicked.</p>\n<pre class=\"lec-code\">addButton.addEventListener(\"click\", () =&gt; {\n  const taskName = input.value.trim();\n  if (taskName === \"\") return; // Stop early if empty\n\n  const item = document.createElement(\"li\");\n  item.textContent = taskName;\n  list.append(item);\n  input.value = \"\";\n});</pre>"
           }
         ]
       },
       {
         "id": "level6",
         "group": "Intermediate",
-        "label": "Level 6 — User Input & Output",
+        "label": "Level 6 — User Input, Forms & Functions",
         "pages": [
           {
-            "title": "1. Reading User Input & Validation",
-            "html": "<h3>1. Input Fields &amp; Outputting Results</h3>\n<p>Read what a user typed into an <code>&lt;input id=\"nameInput\"&gt;</code> using <code>.value</code> and <code>.trim()</code>:</p>\n<pre class=\"lec-code\">const input = document.getElementById('nameInput');\nconst out = document.getElementById('greeting');\n\ndocument.getElementById('saveBtn').addEventListener('click', () =&gt; {\n  const name = input.value.trim();\n  if (!name) {\n    out.textContent = 'Please enter your name.';\n    return;\n  }\n  out.textContent = 'Welcome, ' + name + '!';\n});</pre>"
+            "title": "Part 1: Accessible Forms & Submit Events",
+            "html": "<h3>Connecting Labels, Inputs &amp; Submit</h3>\n<p>Always connect a <code>&lt;label for=\"email\"&gt;</code> to an <code>&lt;input id=\"email\"&gt;</code> so clicking the label focuses the box. Listen for the form's <code>submit</code> event and call <code>event.preventDefault()</code> so the browser doesn't reload the page.</p>\n<pre class=\"lec-code\">&lt;form id=\"signup-form\"&gt;\n  &lt;label for=\"email\"&gt;Email address&lt;/label&gt;\n  &lt;input id=\"email\" type=\"email\" required&gt;\n  &lt;button type=\"submit\"&gt;Continue&lt;/button&gt;\n  &lt;p id=\"message\" aria-live=\"polite\"&gt;&lt;/p&gt;\n&lt;/form&gt;</pre>\n<p class=\"muted-small\"><em>Tip:</em> <code>aria-live=\"polite\"</code> lets screen readers announce status updates automatically.</p>"
+          },
+          {
+            "title": "Part 2: Helper Functions & Validation",
+            "html": "<h3>Small Functions With One Clear Job</h3>\n<p>Functions take inputs (parameters) and send back a result using <code>return</code>. Keeping validation in a small function makes it easy to test and read:</p>\n<pre class=\"lec-code\">function explainEmail(value) {\n  if (value.trim() === \"\") return \"Enter an email address.\";\n  if (!value.includes(\"@\")) return \"The address should contain @.\";\n  return \"Looks ready for the next step.\";\n}\n\nform.addEventListener(\"submit\", (event) =&gt; {\n  event.preventDefault();\n  message.textContent = explainEmail(email.value);\n});</pre>\n<div class=\"lecture-callout\"><strong>Important:</strong> Browser validation helps users catch typos, but anyone can edit browser code using F12 DevTools—so a real server must always double-check important data.</div>"
+          }
+        ]
+      },
+      {
+        "id": "level7",
+        "group": "Intermediate",
+        "label": "Level 7 — JS Data Structures & Dynamic Rendering",
+        "pages": [
+          {
+            "title": "Part 1: Arrays, Objects & Source of Truth",
+            "html": "<h3>Storing Lists of Items</h3>\n<p>An <strong>Array</strong> stores an ordered list (<code>[item1, item2]</code>), while an <strong>Object</strong> groups related details under named keys (<code>{ id: 1, title: \"Read notes\", done: false }</code>).</p>\n<ul>\n  <li><code>push()</code> adds a new item to the end.</li>\n  <li><code>filter()</code> creates a new list keeping only items that match a rule.</li>\n  <li><code>map()</code> creates a new list by transforming each item.</li>\n  <li><strong>Spread syntax (<code>{ ...task, done: true }</code>):</strong> Copies everything inside <code>task</code>, then updates just <code>done</code> to <code>true</code>.</li>\n</ul>"
+          },
+          {
+            "title": "Part 2: Rendering Lists From Data",
+            "html": "<h3>Keep Data as the Single Source of Truth</h3>\n<p>Instead of editing HTML elements randomly, update your JavaScript array first, then call a <code>renderTasks()</code> function to redraw the list using <code>list.replaceChildren()</code> (which clears old items cleanly) and stable IDs.</p>\n<pre class=\"lec-code\">function renderTasks() {\n  list.replaceChildren();\n  tasks.forEach((task) =&gt; {\n    const item = document.createElement(\"li\");\n    item.textContent = task.title;\n    if (task.done) item.classList.add(\"completed\");\n    list.append(item);\n  });\n}</pre>"
+          }
+        ]
+      },
+      {
+        "id": "level8",
+        "group": "Intermediate",
+        "label": "Level 8 — Persistence, Timers & UI Patterns",
+        "pages": [
+          {
+            "title": "Part 1: Saving Data With localStorage",
+            "html": "<h3>Keeping Data Across Page Reloads</h3>\n<p>Normally, JavaScript variables disappear when you refresh. <code>localStorage</code> saves text in your browser even after closing the tab (while <code>sessionStorage</code> clears when the tab closes).</p>\n<p>Because <code>localStorage</code> only stores plain text, use <code>JSON.stringify()</code> before saving arrays/objects and <code>JSON.parse()</code> when loading—wrapped in <code>try / catch</code> in case saved text is corrupted.</p>\n<pre class=\"lec-code\">function loadTasks() {\n  try {\n    const saved = localStorage.getItem(\"study-tasks\");\n    return saved ? JSON.parse(saved) : [];\n  } catch {\n    return [];\n  }\n}</pre>\n<div class=\"lecture-callout\"><strong>Security note:</strong> Never store passwords or secret keys in browser storage.</div>"
+          },
+          {
+            "title": "Part 2: Timers & Interactive UI Patterns",
+            "html": "<h3>setTimeout, setInterval &amp; Toggles</h3>\n<ul>\n  <li><code>setTimeout(fn, 1000)</code> runs a function once after 1,000ms (1 second).</li>\n  <li><code>setInterval(fn, 1000)</code> repeats every 1 second and returns a timer ID so you can stop it later with <code>clearInterval(timerId)</code>.</li>\n  <li><strong>UI Patterns:</strong> Toggles, modals, and tabs all work best when a clear variable tracks state (like <code>isOpen = true</code>) and updates CSS classes from that state.</li>\n</ul>"
+          }
+        ]
+      },
+      {
+        "id": "level9",
+        "group": "Intermediate",
+        "label": "Level 9 — Capstone Mini-Projects",
+        "pages": [
+          {
+            "title": "Part 1: Plan & Build in Layers",
+            "html": "<h3>How to Build a Complete Mini-App</h3>\n<ol>\n  <li><strong>Plan first:</strong> Write the goal in one sentence and list the minimum features.</li>\n  <li><strong>Build in layers:</strong> Semantic HTML → Readable CSS &amp; Layout → JavaScript behavior → Saving &amp; error states.</li>\n  <li><strong>Test edge cases:</strong> Try empty inputs, repeated clicks, page reloads, and narrow phone screens.</li>\n</ol>\n<pre class=\"lec-code\">function addTask(title) {\n  const clean = title.trim();\n  if (!clean) return false;\n\n  // crypto.randomUUID() generates a unique random ID string\n  tasks.push({ id: crypto.randomUUID(), title: clean, done: false });\n  renderTasks();\n  return true;\n}</pre>"
+          },
+          {
+            "title": "Part 2: Capstone Project Ideas",
+            "html": "<h3>Practice Builds</h3>\n<ul>\n  <li><strong>Project A (Task Tracker):</strong> Add, complete, delete, and save tasks locally.</li>\n  <li><strong>Project B (Study Timer):</strong> Start, pause, and reset a countdown with <code>setInterval</code>.</li>\n  <li><strong>Project C (Tabbed Profile):</strong> Switch panels cleanly using state and <code>classList</code>.</li>\n</ul>"
+          }
+        ]
+      },
+      {
+        "id": "level10",
+        "group": "Hard",
+        "label": "Level 10 — Deep HTML, CSS & JS Architecture",
+        "pages": [
+          {
+            "title": "Part 1: CSS Variables & Clean Separation",
+            "html": "<h3>Organizing Growing Projects</h3>\n<p>As projects grow, keep <strong>data logic</strong>, <strong>screen drawing</strong>, and <strong>button click wiring</strong> in separate functions (often called <em>separation of concerns</em>) so bugs are easy to isolate.</p>\n<p>Define shared colors and spacing once inside <code>:root</code> using CSS Custom Properties (<code>--color-bg</code>) and reuse them with <code>var(--color-bg)</code>:</p>\n<pre class=\"lec-code\">:root {\n  --color-bg: #131c26;\n  --color-text: #e7ede9;\n}\n\nbody {\n  background: var(--color-bg);\n  color: var(--color-text);\n}</pre>"
+          },
+          {
+            "title": "Part 2: ES Modules (import / export)",
+            "html": "<h3>Splitting JavaScript Across Files</h3>\n<p>Load your main script with <code>&lt;script type=\"module\" src=\"app.js\"&gt;</code> so files can share functions explicitly using <code>export</code> and <code>import</code> instead of crowding global variables:</p>\n<pre class=\"lec-code\">// tasks.js\nexport function createTask(title) {\n  return { id: crypto.randomUUID(), title: title.trim(), done: false };\n}\n\n// app.js\nimport { createTask } from \"./tasks.js\";\nconsole.log(createTask(\"Review modules\"));</pre>"
+          }
+        ]
+      },
+      {
+        "id": "level11",
+        "group": "Hard",
+        "label": "Level 11 — Async JS, APIs & Error Handling",
+        "pages": [
+          {
+            "title": "Part 1: Promises, async & await",
+            "html": "<h3>Waiting for Network Data Without Freezing</h3>\n<p>Fetching data from the internet takes time. Instead of freezing the whole browser while waiting, JavaScript uses a <strong>Promise</strong>—think of it like a restaurant receipt for food that hasn't arrived yet (it either succeeds or fails).</p>\n<p>Marking a function <code>async</code> lets you use <code>await</code> to pause cleanly until the data arrives, wrapped in <code>try / catch</code> to handle offline or failed requests.</p>"
+          },
+          {
+            "title": "Part 2: fetch(), response.ok & UI States",
+            "html": "<h3>Showing Loading, Success &amp; Error States</h3>\n<p><code>fetch()</code> only fails automatically if the network drops—so always check <code>if (!response.ok)</code> to catch server errors like 404 or 500:</p>\n<pre class=\"lec-code\">async function loadUsers() {\n  status.textContent = \"Loading...\";\n  try {\n    const response = await fetch(\"https://jsonplaceholder.typicode.com/users\");\n    if (!response.ok) throw new Error(\"HTTP \" + response.status);\n    const users = await response.json();\n    status.textContent = `Loaded ${users.length} users.`;\n  } catch (err) {\n    status.textContent = \"Could not load users. Please try again.\";\n  }\n}</pre>"
+          }
+        ]
+      },
+      {
+        "id": "level12",
+        "group": "Hard",
+        "label": "Level 12 — SQL & Data Fundamentals",
+        "pages": [
+          {
+            "title": "Part 1: Tables, Primary Keys & CRUD",
+            "html": "<h3>Storing Structured Data in Tables</h3>\n<p>A relational database organizes data into <strong>tables</strong> (like spreadsheets). Each <strong>row</strong> is one record, each <strong>column</strong> is one property, and a <strong>Primary Key</strong> (like <code>id</code>) uniquely identifies every row.</p>\n<ul>\n  <li><strong>C</strong>reate (<code>INSERT</code>), <strong>R</strong>ead (<code>SELECT</code>), <strong>U</strong>pdate (<code>UPDATE</code>), <strong>D</strong>elete (<code>DELETE</code>).</li>\n  <li><strong>Rule:</strong> Always check your <code>WHERE</code> condition before running <code>UPDATE</code> or <code>DELETE</code> so you don't accidentally change every row!</li>\n</ul>"
+          },
+          {
+            "title": "Part 2: Try SQL in Browser SQLite",
+            "html": "<h3>Hands-On SQL Example</h3>\n<p>You can test this exact SQL in our Playground by creating a <code>.sql</code> file:</p>\n<pre class=\"lec-code\">CREATE TABLE students (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  year_level INTEGER NOT NULL\n);\n\nINSERT INTO students (name, year_level)\nVALUES ('Ari', 3), ('Mika', 2), ('Noah', 3);\n\nSELECT name, year_level\nFROM students\nWHERE year_level &gt;= 3\nORDER BY name ASC;</pre>"
+          }
+        ]
+      },
+      {
+        "id": "level13",
+        "group": "Hard",
+        "label": "Level 13 — Relational SQL & Full-Stack Thinking",
+        "pages": [
+          {
+            "title": "Part 1: Foreign Keys, Bridge Tables & JOIN",
+            "html": "<h3>Connecting Related Tables</h3>\n<p>Instead of repeating a student's name across 10 enrollment rows (<strong>Normalization</strong>), store each student once in <code>students</code>, each course once in <code>courses</code>, and connect them with a <strong>bridge (junction) table</strong> called <code>enrollments</code> using <strong>Foreign Keys</strong>.</p>\n<pre class=\"lec-code\">SELECT students.name, courses.title\nFROM enrollments\nINNER JOIN students ON students.id = enrollments.student_id\nINNER JOIN courses ON courses.id = enrollments.course_id\nORDER BY students.name;</pre>"
+          },
+          {
+            "title": "Part 2: Browser → Server API → Database",
+            "html": "<h3>The Full-Stack Flow</h3>\n<p>In real applications, the browser never connects directly to a database with database passwords. Instead:</p>\n<ol>\n  <li><strong>Browser (HTML/CSS/JS):</strong> Shows the UI and sends an HTTP request (often JSON).</li>\n  <li><strong>Server / API:</strong> Checks permissions, validates input, and runs safe parameterized SQL queries (which use placeholders so attackers cannot type SQL commands into input boxes).</li>\n  <li><strong>Database:</strong> Stores durable records and returns query results back to the server.</li>\n</ol>"
           }
         ]
       }
